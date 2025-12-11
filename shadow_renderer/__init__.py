@@ -1,0 +1,139 @@
+import torch
+from torch import nn
+import torch.nn.functional as F
+import math
+from scene.gaussian_model import GaussianModel
+import nvdiffrast.torch as dr
+from utils.refl_utils import sample_camera_rays, reflection, sample_camera_rays_unnormalize
+
+class ShadowRenderer(nn.Module):
+    def __init__(self):
+        super(ShadowRenderer, self).__init__()
+        # self.env_map = env_map  # Environment map for lighting
+        # self.HWK = HWK          # Height, Width, Focal Length
+        # self.R = R              # Rotation matrix of the camera
+        # self.T = T              # Translation vector of the camera
+        # self.surf_depth = surf_depth  # Surface depth map
+        # self.normal_map = normal_map  # Surface normal map
+        # self.pc = pc            # Gaussian model
+        # self.mesh = mesh        # Mesh data
+    
+    @staticmethod
+    def get_single_camera_shadow(pc : GaussianModel,env_map, HWK, R, T, surf_depth, normal_map, render_alpha, n_samples=128):
+        H,W,K = HWK
+        rays_cam, rays_o = sample_camera_rays_unnormalize(HWK, R, T) # rays_cam: [H,W,3] 相机到像素平面光线, rays_o: [3,] 相机位置
+        mask = (render_alpha>0)[..., 0] # [H,W,1] 有效渲染区域掩码
+        intersections = rays_o + surf_depth.permute(1, 2, 0) * rays_cam  # [H,W,3]
+
+        # 扩展到多样本维度: (n_samples, H, W, 3)
+        intersections_ns = intersections.unsqueeze(0).expand(n_samples, -1, -1, -1)
+
+        # 基于表面法线在半球上采样 n_samples 条方向（仅占位，未实现）
+        # 约定: 返回形状为 (n_samples, H, W, 3)，且为单位向量（世界坐标系）。
+        rays_samples = sample_hemisphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
+
+        # 将掩码扩展至 (n_samples, H, W)
+        mask_ns = mask.unsqueeze(0).expand(n_samples, -1, -1)
+
+        # 选择有效像素的射线起点与方向，形状均为 (N, 3)
+        rays_o_masked  = intersections_ns[mask_ns]
+        rays_d_masked  = rays_samples[mask_ns]
+
+        # 追踪求交（RayTracer.trace 支持任意前缀，会在内部展平），此处已是 (N,3)
+        positions, face_normals, depth = pc.ray_tracer.trace(rays_o_masked, rays_d_masked)
+
+        # 获取visibility，将可见性写回到 (n_samples, H, W, 1) 形状
+        visibility = torch.zeros((n_samples, H, W, 1), device=depth.device, dtype=torch.float32)
+        vis_masked = (depth >= 10).to(visibility.dtype).unsqueeze(-1)  # (N,1)
+        visibility[mask_ns] = vis_masked
+
+        # 从采样方向查询环境光强度 (n_samples,H,W,3)
+        sampled_I = env_map(rays_samples, mode='pure_env')
+
+        # 计算余弦权重 cos_theta = max(0, n · l)，并作为权重乘到分子与分母（Lambert 权重）
+        normals_n = F.normalize(normal_map, dim=-1)                 # (H,W,3)
+        cos_theta = (rays_samples * normals_n.unsqueeze(0)).sum(-1) # (S,H,W)
+        cos_theta = cos_theta.clamp(min=0.0).unsqueeze(-1)          # (S,H,W,1)
+
+        # 使用环境亮度对可见性进行加权平均，得到标量阴影掩码 (H,W,1)
+        numerator   = (visibility * sampled_I * cos_theta).sum(dim=0)            # (H,W,3)
+        denominator = (sampled_I * cos_theta).sum(dim=0).clamp(min=1e-6)         # (H,W,3)
+        shadow_values = numerator / denominator                       # (H,W,3)
+        shadow_mask = shadow_values.mean(dim=-1, keepdim=True)       # (H,W,1)
+
+        # 对无效像素置零，保持形状
+        shadow_mask = shadow_mask * mask.unsqueeze(-1)
+
+        return shadow_mask
+
+
+def sample_hemisphere_directions(normal_map: torch.Tensor, n_samples: int, min_elevation_deg=5.0) -> torch.Tensor:
+    """根据每个像素法线在半球上生成 n_samples 个方向。
+
+    假设 normal_map 形状固定为 (H, W, 3)。
+    返回形状 (n_samples, H, W, 3) 的归一化世界空间方向。
+    """
+    device = normal_map.device
+    dtype = normal_map.dtype
+
+    H, W, _ = normal_map.shape
+    normals = F.normalize(normal_map.view(-1, 3), dim=-1)  # (Npix,3)
+    Npix = normals.shape[0]
+
+    # 规则网格采样 (phi, theta)
+    n_phi = max(1, int(math.sqrt(n_samples * 2)))
+    n_theta = max(1, n_samples // max(1, n_phi))
+    if n_phi * n_theta == 0:
+        n_phi, n_theta = 1, n_samples
+
+    epsilon = 1e-6
+    phi_vals = torch.linspace(0, 2 * math.pi - epsilon, n_phi, device=device, dtype=dtype)
+    # 设置最小抬升角度
+    # min_elevation_deg = 5.0
+    min_elevation_rad = min_elevation_deg * math.pi / 180.0
+    max_theta = (math.pi / 2) - min_elevation_rad
+    theta_vals = torch.linspace(0, max_theta - epsilon, n_theta, device=device, dtype=dtype)
+
+    phi_grid, theta_grid = torch.meshgrid(phi_vals, theta_vals, indexing='ij')
+    phi = phi_grid.reshape(-1)
+    theta = theta_grid.reshape(-1)
+    S = phi.shape[0]
+
+    if S > n_samples:
+        phi = phi[:n_samples]
+        theta = theta[:n_samples]
+    elif S < n_samples:
+        extra = n_samples - S
+        phi_extra = 2 * math.pi * torch.rand(extra, device=device, dtype=dtype)
+        theta_extra = torch.arccos(
+            torch.rand(extra, device=device, dtype=dtype) * (1 - math.cos(max_theta)) + math.cos(max_theta)
+        ).clamp(0, max_theta - epsilon)
+        phi = torch.cat([phi, phi_extra], dim=0)
+        theta = torch.cat([theta, theta_extra], dim=0)
+
+    S_final = phi.shape[0]
+    sin_theta = torch.sin(theta)
+    cos_theta = torch.cos(theta)
+    local_dirs = torch.stack([
+        sin_theta * torch.cos(phi),
+        sin_theta * torch.sin(phi),
+        cos_theta
+    ], dim=-1)  # (S_final,3)
+    local_dirs = local_dirs.unsqueeze(0).expand(Npix, -1, -1)  # (Npix,S_final,3)
+
+    # 构造正交基 (tangent, bitangent, normal)
+    z_axis = torch.tensor([0.0, 0.0, 1.0], device=device, dtype=dtype).expand_as(normals)
+    tangent = torch.cross(z_axis, normals)
+    deg_mask = (tangent.norm(dim=-1) < 1e-6)
+    if deg_mask.any():
+        fallback = torch.tensor([1.0, 0.0, 0.0], device=device, dtype=dtype).expand_as(tangent)
+        tangent[deg_mask] = torch.cross(fallback[deg_mask], normals[deg_mask])
+    tangent = F.normalize(tangent, dim=-1)
+    bitangent = F.normalize(torch.cross(normals, tangent), dim=-1)
+    T = torch.stack([tangent, bitangent, normals], dim=-1)  # (Npix,3,3)
+
+    global_dirs = torch.matmul(local_dirs, T.transpose(1, 2))  # (Npix,S,3)
+    global_dirs = F.normalize(global_dirs, dim=-1)
+    global_dirs = global_dirs.view(H, W, S_final, 3).permute(2, 0, 1, 3).contiguous()  # (S,H,W,3)
+
+    return global_dirs
