@@ -195,6 +195,11 @@ class OptimizationParams(ParamGroup):
         self.lambda_shadow = 0.0  # 默认
 
 
+        # my add: stage2 diffusion shadow-removal settings
+        self.shadow_removal_from_iter = 20000
+        self.diffusion_pretrained_model_name_or_path = ""  # empty means disabled
+
+
         super().__init__(parser, "Optimization Parameters")
 
 def get_combined_args(parser : ArgumentParser):

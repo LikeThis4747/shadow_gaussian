@@ -185,7 +185,8 @@ def render_initial(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.
 
 
 
-def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, scaling_modifier = 1.0, override_color = None, srgb = False, opt=None):
+def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, scaling_modifier = 1.0, override_color = None, srgb = False, opt=None,
+                 ori_color_override=None, envmap_override=None):
 
  
     # Create zero tensor. We will use it to make pytorch return gradients of the 2D (screen-space) means
@@ -225,7 +226,10 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
 
     ## reflection strength 定义（即refl ratio）
     refl = pc.get_refl
-    ori_color = pc.get_ori_color
+
+    # my add: allow shadow-free ori_color override (per-Gaussian)
+    ori_color = pc.get_ori_color if ori_color_override is None else ori_color_override
+
     roughness = pc.get_rough
 
     # If precomputed 3d covariance is provided, use it. If not, then it will be computed from
@@ -339,34 +343,37 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
     normal_map = render_normal.permute(1,2,0)
     normal_map = normal_map / render_alpha.permute(1,2,0).clamp_min(1e-6)
     
+    # my add: allow envmap override (teacher env snapshot vs trainable envmap)
+    _envmap = pc.get_envmap if envmap_override is None else envmap_override
+
     if opt.indirect:
-        specular, extra_dict, diffuse = get_specular_color_surfel(pc.get_envmap, albedo.permute(1,2,0), viewpoint_camera.HWK, viewpoint_camera.R, viewpoint_camera.T, normal_map, render_alpha.permute(1,2,0), refl_strength=refl_strength.permute(1,2,0), roughness=roughness.permute(1,2,0), pc=pc, surf_depth=surf_depth, indirect_light=indirect_light.permute(1,2,0))
+        specular, extra_dict, diffuse = get_specular_color_surfel(_envmap, albedo.permute(1,2,0), viewpoint_camera.HWK, viewpoint_camera.R, viewpoint_camera.T, normal_map, render_alpha.permute(1,2,0), refl_strength=refl_strength.permute(1,2,0), roughness=roughness.permute(1,2,0), pc=pc, surf_depth=surf_depth, indirect_light=indirect_light.permute(1,2,0))
     else:
-        specular, extra_dict, diffuse = get_specular_color_surfel(pc.get_envmap, albedo.permute(1,2,0), viewpoint_camera.HWK, viewpoint_camera.R, viewpoint_camera.T, normal_map, render_alpha.permute(1,2,0), refl_strength=refl_strength.permute(1,2,0), roughness=roughness.permute(1,2,0), pc=pc, surf_depth=surf_depth)
+        specular, extra_dict, diffuse = get_specular_color_surfel(_envmap, albedo.permute(1,2,0), viewpoint_camera.HWK, viewpoint_camera.R, viewpoint_camera.T, normal_map, render_alpha.permute(1,2,0), refl_strength=refl_strength.permute(1,2,0), roughness=roughness.permute(1,2,0), pc=pc, surf_depth=surf_depth)
 
     # my shadow renderer
-    n_samples_shadow = 128  # 可放到 opt 中
-    if pc.ray_tracer is not None:
-        shadow_mask = ShadowRenderer.get_single_camera_shadow(  # 若你改成 @staticmethod
-            pc=pc,
-            env_map=pc.get_envmap,
-            HWK=viewpoint_camera.HWK,
-            R=viewpoint_camera.R,
-            T=viewpoint_camera.T,
-            surf_depth=surf_depth,
-            normal_map=normal_map,
-            render_alpha=render_alpha.permute(1,2,0),
-            n_samples=n_samples_shadow
-        )  # (H,W,1)
-    else:
-        shadow_mask = torch.ones_like(render_alpha.permute(1,2,0))  # (H,W,1)
-    shadow_mask = shadow_mask.permute(2,0,1)  # (1,H,W)
+    # n_samples_shadow = 128  # 可放到 opt 中
+    # if pc.ray_tracer is not None:
+    #     shadow_mask = ShadowRenderer.get_single_camera_shadow(  # 若你改成 @staticmethod
+    #         pc=pc,
+    #         env_map=pc.get_envmap,
+    #         HWK=viewpoint_camera.HWK,
+    #         R=viewpoint_camera.R,
+    #         T=viewpoint_camera.T,
+    #         surf_depth=surf_depth,
+    #         normal_map=normal_map,
+    #         render_alpha=render_alpha.permute(1,2,0),
+    #         n_samples=n_samples_shadow
+    #     )  # (H,W,1)
+    # else:
+    #     shadow_mask = torch.ones_like(render_alpha.permute(1,2,0))  # (H,W,1)
+    # shadow_mask = shadow_mask.permute(2,0,1)  # (1,H,W)
 
     # Integrate the final image
     # final_image = (1-refl_strength) * base_color + specular 
     # final_image = (1-refl_strength) * base_color * shadow_mask + specular 
+    # final_image = diffuse * shadow_mask + specular 
     final_image = diffuse + specular 
-    final_image = diffuse * shadow_mask + specular 
     
     # Transform linear rgb to srgb with nonlinearly distribution between 0 to 1
     if srgb: 
@@ -398,8 +405,8 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
             'rend_normal': render_normal,
             'rend_dist': render_dist,
             'surf_depth': surf_depth,
-            'surf_normal': surf_normal,
-            "shadow_mask": shadow_mask
+            'surf_normal': surf_normal
+            # "shadow_mask": shadow_mask
     }
     
     if opt.indirect:

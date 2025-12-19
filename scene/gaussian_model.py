@@ -115,6 +115,11 @@ class GaussianModel:
 
         self.env_map = None
         self.env_map_2 = None
+
+        # my add: stage2 shadow-removal (teacher env snapshot + trainable shadow-free ori_color)
+        self.env_map_shadow = None
+        self._ori_color_free = None
+
         self.env_H, self.env_W = 256, 512
         self.env_directions1 = get_env_direction1(self.env_H, self.env_W)
         self.env_directions2 = get_env_direction2(self.env_H, self.env_W)
@@ -208,6 +213,13 @@ class GaussianModel:
     @property
     def get_ori_color(self): 
         return self.color_activation(self._ori_color)
+
+    # my add: shadow-free per-Gaussian color (trainable in stage2)
+    @property
+    def get_ori_color_free(self):
+        if self._ori_color_free is None:
+            return self.get_ori_color
+        return self.color_activation(self._ori_color_free)
     
     @property
     def get_diffuse_color(self): 
@@ -271,6 +283,11 @@ class GaussianModel:
     @property   
     def get_envmap(self): 
         return self.env_map
+
+    # my add: frozen teacher envmap snapshot (used only for rendering the shadowed input)
+    @property
+    def get_envmap_shadow(self):
+        return self.env_map_shadow if self.env_map_shadow is not None else self.env_map
     
     @property   
     def get_envmap_2(self): 
@@ -387,6 +404,51 @@ class GaussianModel:
                                                     lr_final=training_args.position_lr_final*self.spatial_lr_scale,
                                                     lr_delay_mult=training_args.position_lr_delay_mult,
                                                     max_steps=training_args.position_lr_max_steps)
+
+
+    # my add: stage2 helpers -------------------------------------------------
+    def snapshot_envmap_shadow(self):
+        """Create a frozen copy of current env_map for the teacher (shadowed) branch."""
+        if self.env_map is None:
+            raise ValueError("env_map is not initialized")
+        src = self.env_map
+        shadow = EnvLight(
+            path=None,
+            device=getattr(src, "device", "cuda"),
+            max_res=getattr(src, "max_res", 128),
+            min_roughness=getattr(src, "min_roughness", 0.08),
+            max_roughness=getattr(src, "max_roughness", 0.5),
+            trainable=False,
+        ).cuda()
+        with torch.no_grad():
+            shadow.base.copy_(src.base.detach())
+            shadow.build_mips()
+        self.env_map_shadow = shadow
+
+    def init_ori_color_free(self, lr: float):
+        """Create trainable `_ori_color_free` initialized from current `_ori_color` (logit space)."""
+        if self._ori_color_free is None:
+            self._ori_color_free = nn.Parameter(self._ori_color.detach().clone().requires_grad_(True))
+            if getattr(self, "optimizer", None) is not None:
+                self.optimizer.add_param_group({"params": [self._ori_color_free], "lr": lr, "name": "ori_color_free"})
+
+    def freeze_all_except(self, allowed_group_names):
+        """Freeze optimizer param groups (lr=0, requires_grad=False) except those explicitly allowed."""
+        if getattr(self, "optimizer", None) is None:
+            return
+        allowed = set(allowed_group_names)
+        for group in self.optimizer.param_groups:
+            name = group.get("name")
+            if name in allowed:
+                continue
+            group["lr"] = 0.0
+            for p in group.get("params", []):
+                if isinstance(p, torch.Tensor):
+                    p.requires_grad_(False)
+
+        # keep original ori_color frozen (stage2 uses ori_color_free)
+        if getattr(self, "_ori_color", None) is not None:
+            self._ori_color.requires_grad_(False)
 
     def update_learning_rate(self, iteration):
         for param_group in self.optimizer.param_groups:

@@ -119,8 +119,10 @@ def get_specular_color_surfel(envmap: torch.Tensor, albedo, HWK, R, T, normal_ma
     # visibility
     visibility = torch.ones_like(render_alpha)
 
+    # my add: make indirect_color always defined when indirect_light is provided
+    indirect_color = None
 
-    if pc.ray_tracer is not None and indirect_light is not None:
+    if (indirect_light is not None) and (pc is not None) and (getattr(pc, "ray_tracer", None) is not None):
         mask = (render_alpha>0)[..., 0]
         rays_cam, rays_o = sample_camera_rays_unnormalize(HWK, R, T)
         w_o = safe_normalize(-rays_cam)
@@ -146,6 +148,8 @@ def get_specular_color_surfel(envmap: torch.Tensor, albedo, HWK, R, T, normal_ma
     diffuse = envmap(normal_map, mode="diffuse") * (1-refl_strength) * albedo
 
     if indirect_light is not None:
+        if indirect_color is None:
+            indirect_color = torch.zeros_like(indirect_light)
         extra_dict = {
             "visibility": visibility.permute(2,0,1),
             "indirect_light": indirect_light.permute(2,0,1),
