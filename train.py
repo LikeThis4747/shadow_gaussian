@@ -300,11 +300,23 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             rend_alpha = render_pkg["rend_alpha"]
             image_free = render_pkg["render"]
 
-            image = torch.clamp(
-                diffuse_free + spec_free + background[:, None, None] * (1 - rend_alpha),
+            # my add: control gradient flow
+            # - nonshadow loss + (consistency wrt detached image_free) -> UNet only
+            # - consistency -> GS only
+            image_unet = torch.clamp(
+                diffuse_free + spec_free.detach() + background[:, None, None] * (1 - rend_alpha.detach()),
                 0.0,
                 1.0,
             )
+            image_gs = torch.clamp(
+                diffuse_free.detach() + spec_free + background[:, None, None] * (1 - rend_alpha),
+                0.0,
+                1.0,
+            )
+
+            # my add: keep a unified `image` tensor for logging/psnr below
+            # (value: diffusion diffuse + GS spec/alpha composite)
+            image = image_gs
             viewspace_point_tensor = render_pkg["viewspace_points"]
             visibility_filter = render_pkg["visibility_filter"]
             radii = render_pkg["radii"]
@@ -317,9 +329,21 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             nonshadow_mask = nonshadow_mask.detach().clamp(0, 1)
             nonshadow_mask3 = nonshadow_mask.repeat(3, 1, 1)
 
-            loss_nonshadow = (torch.abs(image - gt_image) * nonshadow_mask3).sum() / (nonshadow_mask3.sum() + 1e-6)
-            loss_consistency = torch.abs(image - image_free).mean()
-            total_loss = loss_nonshadow + loss_consistency
+            loss_nonshadow = (torch.abs(image_unet - gt_image) * nonshadow_mask3).sum() / (nonshadow_mask3.sum() + 1e-6)
+            loss_consistency_unet = torch.abs(image_unet - image_free.detach()).mean()
+            unet_loss = loss_nonshadow + loss_consistency_unet
+
+            loss_consistency_gs = torch.abs(image_gs - image_free).mean()
+            gs_loss = loss_consistency_gs
+
+            # my add: env-scope regularization should train GS only
+            if USE_ENV_SCOPE and 'refl_strength_map' in render_pkg:
+                refls = gaussians.get_refl
+                refl_msk_loss = refls[get_outside_msk()].mean()
+                gs_loss = gs_loss + REFL_MSK_LOSS_W * refl_msk_loss
+
+            # for logging only
+            total_loss = unet_loss + gs_loss
 
             tb_dict = {
                 "loss_dist": torch.zeros((), device="cuda"),
@@ -337,7 +361,8 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             normal_smooth_loss = tb_dict["loss_normal_smooth"]
             depth_smooth_loss = tb_dict["loss_depth_smooth"]
 
-            diffusion_trainer.backward_and_step(total_loss)
+            diffusion_trainer.backward_and_step(unet_loss)
+            gs_loss.backward()
 
         else:
             render_pkg = render(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
@@ -351,7 +376,8 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         def get_outside_msk():
             return None if not USE_ENV_SCOPE else torch.sum((gaussians.get_xyz - ENV_CENTER[None])**2, dim=-1) > ENV_RADIUS**2
         
-        if USE_ENV_SCOPE and 'refl_strength_map' in render_pkg:
+        # my add: stage2 already applied env-scope regularization into gs_loss
+        if (not stage2_active) and USE_ENV_SCOPE and 'refl_strength_map' in render_pkg:
             refls = gaussians.get_refl
             refl_msk_loss = refls[get_outside_msk()].mean()
             total_loss += REFL_MSK_LOSS_W * refl_msk_loss
