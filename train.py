@@ -19,6 +19,8 @@ import sys
 from scene import Scene, GaussianModel
 from utils.general_utils import safe_state
 import numpy as np
+# my add: silence ImageIO v3 deprecation warning while keeping v2 behavior
+# import imageio
 import imageio.v2 as imageio
 from tqdm import tqdm
 from utils.image_utils import psnr
@@ -50,6 +52,9 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
     TEST_INTERVAL = 1000
     MESH_EXTRACT_INTERVAL = 2000
 
+    # my add: diffusion checkpoint interval (default 2000)
+    DIFFUSION_SAVE_INTERVAL = 2000
+
     # For real scenes
     USE_ENV_SCOPE = opt.use_env_scope  # False
     if USE_ENV_SCOPE:
@@ -66,6 +71,20 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
     if checkpoint:
         (model_params, first_iter) = torch.load(checkpoint, weights_only=False)
         gaussians.restore(model_params, opt)
+
+        # my add: resume envmap from saved .map files (otherwise EnvLight.base stays zeros -> gray)
+        try:
+            ply_path = os.path.join(scene.model_path, "point_cloud", f"iteration_{int(first_iter)}", "point_cloud.ply")
+            map_path1 = ply_path.replace(".ply", "1.map")
+            map_path2 = ply_path.replace(".ply", "2.map")
+            if (getattr(gaussians, "env_map", None) is not None) and os.path.exists(map_path1):
+                gaussians.env_map.load_state_dict(torch.load(map_path1, weights_only=False))
+                gaussians.env_map.build_mips()
+            if (getattr(gaussians, "env_map_2", None) is not None) and os.path.exists(map_path2):
+                gaussians.env_map_2.load_state_dict(torch.load(map_path2, weights_only=False))
+                gaussians.env_map_2.build_mips()
+        except Exception as e:
+            print(f"[WARN] resume envmap from .map failed: {e}")
 
     bg_color = [1, 1, 1] if dataset.white_background else [0, 0, 0]
     background = torch.tensor(bg_color, dtype=torch.float32, device="cuda")
@@ -97,14 +116,25 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         opt.init_until_iter = 0
 
 
+    # my add: stage2 diffusion shadow-removal state
+    diffusion_trainer = None
+    stage2_started = False
+
+
     # Training loop
     while iteration < TOT_ITER:
         iter_start.record()
 
-        gaussians.update_learning_rate(iteration)
+        # my add: stage2 switch (after shadow_removal_from_iter)
+        stage2_active = (getattr(opt, "shadow_removal_from_iter", -1) >= 0) and (iteration >= int(opt.shadow_removal_from_iter))
+
+        if not stage2_active:
+            gaussians.update_learning_rate(iteration)
 
         # 续训安全：本轮 forward 前，若需要且尚无 tracer，则立刻重建一次 mesh
-        if (iteration >= opt.indirect_from_iter + 1) and getattr(gaussians, "ray_tracer", None) is None:
+        # if (iteration >= opt.indirect_from_iter + 1) and getattr(gaussians, "ray_tracer", None) is None:
+        # my add: skip mesh/tracer rebuild during stage2 (ori_color_free adds optimizer group)
+        if (not stage2_active) and (iteration >= opt.indirect_from_iter + 1) and getattr(gaussians, "ray_tracer", None) is None:
             with torch.no_grad():
                 gaussExtractor.reconstruction(scene.getTrainCameras())
                 if 'ref_real' in dataset.source_path:
@@ -182,13 +212,141 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
     
         # Set render
         render = select_render_method(iteration, opt, initial_stage)
-        render_pkg = render(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
-        image, viewspace_point_tensor, visibility_filter, radii = render_pkg["render"], render_pkg["viewspace_points"], render_pkg["visibility_filter"], render_pkg["radii"]
 
-        gt_image = viewpoint_cam.original_image.cuda()
+        # my add: stage2 diffusion shadow-removal training branch
+        if stage2_active:
+            if render is not render_surfel:
+                raise RuntimeError(
+                    "Stage2 shadow removal requires surfel stage; set --shadow_removal_from_iter > --volume_render_until_iter"
+                )
+            if getattr(opt, "diffusion_pretrained_model_name_or_path", "") == "":
+                raise ValueError(
+                    "Stage2 shadow removal requires --diffusion_pretrained_model_name_or_path (e.g. local SD checkpoint dir)"
+                )
 
-        total_loss, tb_dict = calculate_loss(viewpoint_cam, gaussians, render_pkg, opt, iteration)
-        dist_loss, normal_loss, loss, Ll1, normal_smooth_loss, depth_smooth_loss = tb_dict["loss_dist"], tb_dict["loss_normal_render_depth"], tb_dict["loss0"], tb_dict["loss_l1"], tb_dict["loss_normal_smooth"], tb_dict["loss_depth_smooth"] 
+            if not stage2_started:
+                # teacher env snapshot (frozen) + trainable shadow-free ori_color
+                gaussians.snapshot_envmap_shadow()
+                gaussians.init_ori_color_free(lr=opt.ori_color_lr)
+                # gaussians.freeze_all_except(["env", "ori_color_free"])
+                # my add: stage2 can optionally freeze env_map; default freeze env (train ori_color_free only)
+                stage2_train_env = bool(getattr(opt, "stage2_train_env", False))
+                allowed_groups = ["ori_color_free"] + (["env"] if stage2_train_env else [])
+                gaussians.freeze_all_except(allowed_groups)
+
+                # lazy init diffusion trainer (so stage1 doesn't require diffusers)
+                from shadow_removal.my_train_text_to_image import DiffusionTrainer
+
+                diffusion_args = Namespace(
+                    pretrained_model_name_or_path=opt.diffusion_pretrained_model_name_or_path,
+                    revision=None,
+                    variant=None,
+                    non_ema_revision=None,
+                    output_dir=os.path.join(model_path, "diffusion"),
+                    logging_dir="logs",
+                    report_to="tensorboard" if TENSORBOARD_FOUND else "none",
+                    mixed_precision="no",
+                    resolution=512,
+                    gradient_accumulation_steps=1,
+                    max_train_steps=int(opt.iterations) + 1,
+                    learning_rate=1e-4,
+                    adam_beta1=0.9,
+                    adam_beta2=0.999,
+                    adam_weight_decay=1e-2,
+                    adam_epsilon=1e-8,
+                    max_grad_norm=1.0,
+                    lr_scheduler="constant",
+                    lr_warmup_steps=500,
+                    use_ema=False,
+                    use_8bit_adam=False,
+                    enable_xformers_memory_efficient_attention=False,
+                    gradient_checkpointing=False,
+                )
+                diffusion_trainer = DiffusionTrainer(diffusion_args)
+                stage2_started = True
+
+            if diffusion_trainer is None:
+                raise RuntimeError("Stage2 is active but diffusion_trainer was not initialized")
+
+            # teacher (shadowed) render: fully detached condition
+            with torch.no_grad():
+                render_pkg_shadow = render_surfel(
+                    viewpoint_cam,
+                    gaussians,
+                    pipe,
+                    background,
+                    srgb=opt.srgb,
+                    opt=opt,
+                    ori_color_override=gaussians.get_ori_color,
+                    envmap_override=gaussians.get_envmap_shadow,
+                )
+                diffuse_shadow = render_pkg_shadow["diffuse_map"].detach()
+
+            diffuse_free = diffusion_trainer.forward_diffuse_free(diffuse_shadow)
+
+            # shadow-free render (trainable: ori_color_free + env)
+            render_pkg = render_surfel(
+                viewpoint_cam,
+                gaussians,
+                pipe,
+                background,
+                srgb=opt.srgb,
+                opt=opt,
+                ori_color_override=gaussians.get_ori_color_free,
+                envmap_override=gaussians.get_envmap,
+            )
+
+            spec_free = render_pkg["specular_map"]
+            rend_alpha = render_pkg["rend_alpha"]
+            image_free = render_pkg["render"]
+
+            image = torch.clamp(
+                diffuse_free + spec_free + background[:, None, None] * (1 - rend_alpha),
+                0.0,
+                1.0,
+            )
+            viewspace_point_tensor = render_pkg["viewspace_points"]
+            visibility_filter = render_pkg["visibility_filter"]
+            radii = render_pkg["radii"]
+
+            gt_image = viewpoint_cam.original_image.cuda()
+
+            nonshadow_mask = getattr(viewpoint_cam, "shadow_mask", None)
+            if nonshadow_mask is None:
+                nonshadow_mask = torch.ones((1, gt_image.shape[-2], gt_image.shape[-1]), device="cuda")
+            nonshadow_mask = nonshadow_mask.detach().clamp(0, 1)
+            nonshadow_mask3 = nonshadow_mask.repeat(3, 1, 1)
+
+            loss_nonshadow = (torch.abs(image - gt_image) * nonshadow_mask3).sum() / (nonshadow_mask3.sum() + 1e-6)
+            loss_consistency = torch.abs(image - image_free).mean()
+            total_loss = loss_nonshadow + loss_consistency
+
+            tb_dict = {
+                "loss_dist": torch.zeros((), device="cuda"),
+                "loss_normal_render_depth": torch.zeros((), device="cuda"),
+                "loss0": float(total_loss.detach().item()),
+                "loss_l1": float(loss_nonshadow.detach().item()),
+                "loss_normal_smooth": torch.zeros((), device="cuda"),
+                "loss_depth_smooth": torch.zeros((), device="cuda"),
+                "loss_shadow": 0.0,
+            }
+            dist_loss = tb_dict["loss_dist"]
+            normal_loss = tb_dict["loss_normal_render_depth"]
+            loss = torch.tensor(tb_dict["loss0"], device="cuda")
+            Ll1 = torch.tensor(tb_dict["loss_l1"], device="cuda")
+            normal_smooth_loss = tb_dict["loss_normal_smooth"]
+            depth_smooth_loss = tb_dict["loss_depth_smooth"]
+
+            diffusion_trainer.backward_and_step(total_loss)
+
+        else:
+            render_pkg = render(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
+            image, viewspace_point_tensor, visibility_filter, radii = render_pkg["render"], render_pkg["viewspace_points"], render_pkg["visibility_filter"], render_pkg["radii"]
+
+            gt_image = viewpoint_cam.original_image.cuda()
+
+            total_loss, tb_dict = calculate_loss(viewpoint_cam, gaussians, render_pkg, opt, iteration)
+            dist_loss, normal_loss, loss, Ll1, normal_smooth_loss, depth_smooth_loss = tb_dict["loss_dist"], tb_dict["loss_normal_render_depth"], tb_dict["loss0"], tb_dict["loss_l1"], tb_dict["loss_normal_smooth"], tb_dict["loss_depth_smooth"] 
 
         def get_outside_msk():
             return None if not USE_ENV_SCOPE else torch.sum((gaussians.get_xyz - ENV_CENTER[None])**2, dim=-1) > ENV_RADIUS**2
@@ -198,15 +356,35 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             refl_msk_loss = refls[get_outside_msk()].mean()
             total_loss += REFL_MSK_LOSS_W * refl_msk_loss
         
-        total_loss.backward()
+        # my add: stage2 already called diffusion_trainer.backward_and_step(total_loss)
+        if not stage2_active:
+            total_loss.backward()
 
         iter_end.record()
 
 
         with torch.no_grad():
             HAS_RESET0 = False  # 续训安全：先给默认
-            if iteration % TEST_INTERVAL == 0 or iteration == first_iter + 1 or iteration == opt.volume_render_until_iter + 1:
-                save_training_vis(viewpoint_cam, gaussians, background, render, pipe, opt, iteration, initial_stage)
+            # my add: force-save visualization at stage2 start (iter/iter+1/iter+2) for debugging
+            stage2_start_iter = int(getattr(opt, "shadow_removal_from_iter", -1))
+            force_vis_steps = {stage2_start_iter, stage2_start_iter + 1, stage2_start_iter + 2}
+            force_stage2_vis = stage2_active and (iteration in force_vis_steps)
+
+            if (iteration % TEST_INTERVAL == 0) or (iteration == first_iter + 1) or (iteration == opt.volume_render_until_iter + 1) or force_stage2_vis:
+                # save_training_vis(viewpoint_cam, gaussians, background, render, pipe, opt, iteration, initial_stage)
+                # my add: pass stage2/diffusion state for extra visualization
+                save_training_vis(
+                    viewpoint_cam,
+                    gaussians,
+                    background,
+                    render,
+                    pipe,
+                    opt,
+                    iteration,
+                    initial_stage,
+                    stage2_active=stage2_active,
+                    diffusion_trainer=diffusion_trainer,
+                )
 
             ema_loss_for_log = 0.4 * loss + 0.6 * ema_loss_for_log
             ema_dist_for_log = 0.4 * dist_loss + 0.6 * ema_dist_for_log
@@ -245,8 +423,19 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                 print(f"\n[ITER {iteration}] Saving Gaussians")
                 scene.save(iteration)
 
+            # my add: save diffusion UNet periodically during Stage2
+            if stage2_active and diffusion_trainer is not None and (iteration % DIFFUSION_SAVE_INTERVAL == 0):
+                try:
+                    diffusion_save_root = os.path.join(model_path, "diffusion", "checkpoints")
+                    diffusion_trainer.save_checkpoint(diffusion_save_root, iteration)
+                    print(f"\n[ITER {iteration}] Saving Diffusion UNet -> {diffusion_save_root}")
+                except Exception as e:
+                    print(f"\n[ITER {iteration}] WARNING: diffusion checkpoint save failed: {e}")
+
             # Densification
-            if iteration < opt.densify_until_iter and iteration != opt.volume_render_until_iter:
+            # if iteration < opt.densify_until_iter and iteration != opt.volume_render_until_iter:
+            # my add: skip densification during stage2 (optimizer now contains ori_color_free)
+            if (not stage2_active) and (iteration < opt.densify_until_iter) and (iteration != opt.volume_render_until_iter):
                 gaussians.max_radii2D[visibility_filter] = torch.max(gaussians.max_radii2D[visibility_filter],
                                                                      radii[visibility_filter])
                 gaussians.add_densification_stats(viewspace_point_tensor, visibility_filter)
@@ -287,7 +476,9 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                         if opt.opac_lr0_interval > 0 and iteration != opt.normal_prop_until_iter :
                             gaussians.set_opacity_lr(0.0)
                 
-            if (iteration >= opt.indirect_from_iter and iteration % MESH_EXTRACT_INTERVAL == 0) or iteration == (opt.indirect_from_iter):
+            # if (iteration >= opt.indirect_from_iter and iteration % MESH_EXTRACT_INTERVAL == 0) or iteration == (opt.indirect_from_iter):
+            # my add: skip mesh extraction/update during stage2
+            if (not stage2_active) and ((iteration >= opt.indirect_from_iter and iteration % MESH_EXTRACT_INTERVAL == 0) or iteration == (opt.indirect_from_iter)):
             # my debug
             # if (iteration >= opt.indirect_from_iter) or iteration == (opt.indirect_from_iter):
                 if not HAS_RESET0:
@@ -355,27 +546,25 @@ def reset_gaussian_para(gaussians, opt):
 
 
 
-def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt, iteration, initial_stage):
+def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt, iteration, initial_stage, stage2_active=False, diffusion_trainer=None):
     with torch.no_grad():
-        render_pkg = render_fn(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
+        # render_pkg = render_fn(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
 
-        # my add: Stage2 开启后，主可视化 {iter:06d}.png 也应该展示 Stage2 的渲染结果。
-        # 也就是使用 ori_color_free 来渲染（否则 diffuse/base_color 等还是 ori_color 的结果，会和 Stage2 训练不一致）。
-        if (not initial_stage) and hasattr(opt, "shadow_removal_from_iter") and (iteration >= opt.shadow_removal_from_iter):
-            if hasattr(gaussians, "get_ori_color_free"):
-                try:
-                    render_pkg = render_fn(
-                        viewpoint_cam,
-                        gaussians,
-                        pipe,
-                        background,
-                        srgb=opt.srgb,
-                        opt=opt,
-                        ori_color_override=gaussians.get_ori_color_free,
-                    )
-                except TypeError:
-                    # render_fn 不是 render_surfel（不支持 override kwargs）时保持原逻辑
-                    pass
+        # my add: during stage2, visualize the shadow-free branch as the main panel
+        # (use ori_color_free + trainable envmap). Only valid in surfel stage.
+        if stage2_active and (render_fn is render_surfel):
+            render_pkg = render_surfel(
+                viewpoint_cam,
+                gaussians,
+                pipe,
+                background,
+                srgb=opt.srgb,
+                opt=opt,
+                ori_color_override=gaussians.get_ori_color_free,
+                envmap_override=gaussians.get_envmap,
+            )
+        else:
+            render_pkg = render_fn(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
 
         error_map = torch.abs(viewpoint_cam.original_image.cuda() - render_pkg["render"])
 
@@ -498,9 +687,9 @@ def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt
 
                 diffusion_trainer = save_training_vis._diffusion_trainer
 
-                stage2_active = (not initial_stage) and hasattr(opt, "shadow_removal_from_iter") and (iteration >= opt.shadow_removal_from_iter)
+                stage2_active_local = (not initial_stage) and hasattr(opt, "shadow_removal_from_iter") and (iteration >= opt.shadow_removal_from_iter)
 
-                if stage2_active:
+                if stage2_active_local:
                     # teacher render: ori_color + frozen envmap_shadow (if available)
                     teacher_pkg = None
                     try:
@@ -586,6 +775,70 @@ def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt
                     save_image(dbg_grid, os.path.join(args.visualize_path, f"{iteration:06d}_diffdebug.png"))
             except Exception as e:
                 print(f"[ITER {iteration}] WARNING: diffusion debug visualize failed: {e}")
+
+        # my add: stage2 visualization (shadowed / diffusion / stage2 shadow-free)
+        #
+        # Row 1:
+        #   [0,0] diffuse_shadow   : teacher 分支的带阴影 diffuse_map
+        #   [0,1] render_shadow    : teacher 分支的带阴影 render（diffuse+specular）
+        #
+        # Row 2:
+        #   [1,0] diffuse_diffusion: diffusion 输出的 shadow-free diffuse（由 diffuse_shadow 输入得到）
+        #   [1,1] render_diffusion : diffusion 合成的 shadow-free render
+        #                           = diffuse_diffusion + spec_free + bg*(1 - alpha_free)
+        #
+        # Row 3:
+        #   [2,0] diffuse_stage2   : stage2 shadow-free 分支渲染输出的 diffuse_map（由 ori_color_free + env_map_free 得到）
+        #   [2,1] render_stage2    : stage2 shadow-free 分支渲染输出的 render（diffuse+specular）
+        if stage2_active and diffusion_trainer is not None:
+            try:
+                render_pkg_shadow = render_surfel(
+                    viewpoint_cam,
+                    gaussians,
+                    pipe,
+                    background,
+                    srgb=opt.srgb,
+                    opt=opt,
+                    ori_color_override=gaussians.get_ori_color,
+                    envmap_override=gaussians.get_envmap_shadow,
+                )
+                diffuse_shadow = render_pkg_shadow["diffuse_map"].detach()
+                render_shadow = render_pkg_shadow["render"].detach()
+
+                render_pkg_free = render_surfel(
+                    viewpoint_cam,
+                    gaussians,
+                    pipe,
+                    background,
+                    srgb=opt.srgb,
+                    opt=opt,
+                    ori_color_override=gaussians.get_ori_color_free,
+                    envmap_override=gaussians.get_envmap,
+                )
+                diffuse_stage2 = render_pkg_free["diffuse_map"].detach()
+                render_stage2 = render_pkg_free["render"].detach()
+                spec_free = render_pkg_free["specular_map"].detach()
+                alpha_free = render_pkg_free["rend_alpha"].detach()
+
+                diffuse_diffusion = diffusion_trainer.forward_diffuse_free(diffuse_shadow, train_unet=False).detach()
+                render_diffusion = torch.clamp(
+                    diffuse_diffusion + spec_free + background[:, None, None] * (1 - alpha_free),
+                    0.0,
+                    1.0,
+                )
+
+                stage2_list = [
+                    diffuse_shadow,
+                    render_shadow,
+                    diffuse_diffusion,
+                    render_diffusion,
+                    diffuse_stage2,
+                    render_stage2,
+                ]
+                grid2 = make_grid(torch.stack(stage2_list, dim=0), nrow=2)
+                save_image(grid2, os.path.join(args.visualize_path, f"{iteration:06d}_stage2.png"))
+            except Exception as e:
+                print(f"[ITER {iteration}] WARNING: stage2 visualize failed: {e}")
 
         if not initial_stage:
             if opt.volume_render_until_iter > opt.init_until_iter and iteration <= opt.volume_render_until_iter:
