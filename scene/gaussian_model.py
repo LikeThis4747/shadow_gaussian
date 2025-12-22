@@ -127,6 +127,11 @@ class GaussianModel:
         self.setup_functions()
 
     def capture(self):
+        # my add: include envmap weights in checkpoint (otherwise EnvLight.base stays zeros -> gray on resume)
+        env_state = self.env_map.state_dict() if self.env_map is not None else None
+        env2_state = self.env_map_2.state_dict() if self.env_map_2 is not None else None
+        ori_color_free_state = self._ori_color_free.detach() if getattr(self, "_ori_color_free", None) is not None else None
+
         return (
             self.active_sh_degree,
             self._xyz,
@@ -150,33 +155,93 @@ class GaussianModel:
             self.denom,
             self.optimizer.state_dict(),
             self.spatial_lr_scale,
+            env_state,
+            env2_state,
+            ori_color_free_state,
         )
     
     def restore(self, model_args, training_args):
-        (self.active_sh_degree, 
-        self._xyz, 
-        self._refl_strength,  
-        self._metalness, 
-        self._roughness, 
-        self._ori_color, 
-        self._diffuse_color,
-        self._features_dc, 
-        self._features_rest,
-        self._indirect_dc, 
-        self._indirect_rest,
-        self._indirect_asg,
-        self._scaling, 
-        self._rotation, 
-        self._opacity,
-        self._normal1,  
-        self._normal2,  
-        self.max_radii2D, 
-        xyz_gradient_accum, 
-        denom,
-        opt_dict, 
-        self.spatial_lr_scale) = model_args
+        # Backward-compatible restore:
+        # - old checkpoints: len(model_args) == 22 (no envmap saved)
+        # - new checkpoints: len(model_args) >= 25 (env1/env2/ori_color_free saved)
+        if len(model_args) == 22:
+            (self.active_sh_degree,
+             self._xyz,
+             self._refl_strength,
+             self._metalness,
+             self._roughness,
+             self._ori_color,
+             self._diffuse_color,
+             self._features_dc,
+             self._features_rest,
+             self._indirect_dc,
+             self._indirect_rest,
+             self._indirect_asg,
+             self._scaling,
+             self._rotation,
+             self._opacity,
+             self._normal1,
+             self._normal2,
+             self.max_radii2D,
+             xyz_gradient_accum,
+             denom,
+             opt_dict,
+             self.spatial_lr_scale) = model_args
+            env_state, env2_state, ori_color_free_state = None, None, None
+        else:
+            (self.active_sh_degree,
+             self._xyz,
+             self._refl_strength,
+             self._metalness,
+             self._roughness,
+             self._ori_color,
+             self._diffuse_color,
+             self._features_dc,
+             self._features_rest,
+             self._indirect_dc,
+             self._indirect_rest,
+             self._indirect_asg,
+             self._scaling,
+             self._rotation,
+             self._opacity,
+             self._normal1,
+             self._normal2,
+             self.max_radii2D,
+             xyz_gradient_accum,
+             denom,
+             opt_dict,
+             self.spatial_lr_scale,
+             env_state,
+             env2_state,
+             ori_color_free_state) = model_args
+
         self._indirect_asg = nn.Parameter(torch.zeros(self._rotation.shape[0], 32, 5, device='cuda').requires_grad_(True))
         self.training_setup(training_args)
+
+        # my add: restore envmaps from checkpoint if present
+        try:
+            if (env_state is not None) and (getattr(self, "env_map", None) is not None):
+                self.env_map.load_state_dict(env_state)
+                self.env_map.build_mips()
+            if (env2_state is not None) and (getattr(self, "env_map_2", None) is not None):
+                self.env_map_2.load_state_dict(env2_state)
+                self.env_map_2.build_mips()
+        except Exception as e:
+            print(f"[WARN] restore envmap from checkpoint failed: {e}")
+
+        # my add: restore ori_color_free if present (useful when resuming inside stage2)
+        if ori_color_free_state is not None:
+            try:
+                self._ori_color_free = nn.Parameter(ori_color_free_state.to("cuda").detach().clone().requires_grad_(True))
+                # ensure optimizer has this group
+                if getattr(self, "optimizer", None) is not None:
+                    has_group = any(g.get("name") == "ori_color_free" for g in self.optimizer.param_groups)
+                    if not has_group:
+                        lr = float(getattr(training_args, "ori_color_lr", 0.0))
+                        self.optimizer.add_param_group({"params": [self._ori_color_free], "lr": lr, "name": "ori_color_free"})
+            except Exception as e:
+                print(f"[WARN] restore ori_color_free failed: {e}")
+
         self.xyz_gradient_accum = xyz_gradient_accum
         self.denom = denom
         # self.optimizer.load_state_dict(opt_dict)
@@ -429,7 +494,9 @@ class GaussianModel:
         """Create trainable `_ori_color_free` initialized from current `_ori_color` (logit space)."""
         if self._ori_color_free is None:
             self._ori_color_free = nn.Parameter(self._ori_color.detach().clone().requires_grad_(True))
-            if getattr(self, "optimizer", None) is not None:
+        if getattr(self, "optimizer", None) is not None:
+            has_group = any(g.get("name") == "ori_color_free" for g in self.optimizer.param_groups)
+            if not has_group:
                 self.optimizer.add_param_group({"params": [self._ori_color_free], "lr": lr, "name": "ori_color_free"})
 
     def freeze_all_except(self, allowed_group_names):
@@ -854,6 +921,10 @@ class GaussianModel:
         self._normal1 = optimizable_tensors["normal1"]        # #
         self._normal2 = optimizable_tensors["normal2"]        # #
 
+        # my add: stage2 optional parameter
+        if "ori_color_free" in optimizable_tensors:
+            self._ori_color_free = optimizable_tensors["ori_color_free"]
+
         self._features_dc = optimizable_tensors["f_dc"]
         self._features_rest = optimizable_tensors["f_rest"]
         self._indirect_dc = optimizable_tensors["ind_dc"]
@@ -873,6 +944,9 @@ class GaussianModel:
         for group in self.optimizer.param_groups:
             if group["name"] == "mlp" or group["name"] == "env" or group["name"] == "env2": continue   # #
             assert len(group["params"]) == 1
+            # my add: allow optional optimizer groups (e.g. ori_color_free in stage2)
+            if group["name"] not in tensors_dict:
+                continue
             extension_tensor = tensors_dict[group["name"]]
             stored_state = self.optimizer.state.get(group['params'][0], None)
             if stored_state is not None:
@@ -891,7 +965,7 @@ class GaussianModel:
 
         return optimizable_tensors
 
-    def densification_postfix(self, new_xyz, new_refl_strength, new_metalness, new_roughness, new_ori_color, new_diffuse_color, new_features_dc, new_features_rest, new_indirect_dc, new_indirect_asg, new_indirect_rest, new_opacities, new_scaling, new_rotation, new_normal1, new_normal2):
+    def densification_postfix(self, new_xyz, new_refl_strength, new_metalness, new_roughness, new_ori_color, new_diffuse_color, new_features_dc, new_features_rest, new_indirect_dc, new_indirect_asg, new_indirect_rest, new_opacities, new_scaling, new_rotation, new_normal1, new_normal2, new_ori_color_free=None):
         d = {"xyz": new_xyz,
              
         "refl_strength": new_refl_strength,    # #
@@ -913,6 +987,12 @@ class GaussianModel:
         "scaling" : new_scaling,
         "rotation" : new_rotation}
 
+        # my add: stage2 optional tensor (only if optimizer has the group)
+        if new_ori_color_free is not None:
+            has_group = any(g.get("name") == "ori_color_free" for g in self.optimizer.param_groups)
+            if has_group:
+                d["ori_color_free"] = new_ori_color_free
+
         optimizable_tensors = self.cat_tensors_to_optimizer(d)
         self._xyz = optimizable_tensors["xyz"]
 
@@ -923,6 +1003,9 @@ class GaussianModel:
         self._diffuse_color = optimizable_tensors['diffuse_color']    # #
         self._normal1 = optimizable_tensors["normal1"]        # #
         self._normal2 = optimizable_tensors["normal2"]        # #
+
+        if "ori_color_free" in optimizable_tensors:
+            self._ori_color_free = optimizable_tensors["ori_color_free"]
 
         self._features_dc = optimizable_tensors["f_dc"]
         self._features_rest = optimizable_tensors["f_rest"]
@@ -958,6 +1041,9 @@ class GaussianModel:
         new_rotation = self._rotation[selected_pts_mask].repeat(N,1)
         new_refl_strength = self._refl_strength[selected_pts_mask].repeat(N,1)   # #
         new_ori_color = self._ori_color[selected_pts_mask].repeat(N,1)   # #
+        new_ori_color_free = None
+        if getattr(self, "_ori_color_free", None) is not None:
+            new_ori_color_free = self._ori_color_free[selected_pts_mask].repeat(N, 1)
         new_diffuse_color = self._diffuse_color[selected_pts_mask].repeat(N,1)   # #
         new_roughness = self._roughness[selected_pts_mask].repeat(N,1)   # #
         new_metalness = self._metalness[selected_pts_mask].repeat(N,1)   # #
@@ -973,7 +1059,7 @@ class GaussianModel:
         
         new_opacity = self._opacity[selected_pts_mask].repeat(N,1)
 
-        self.densification_postfix(new_xyz, new_refl_strength, new_metalness, new_roughness, new_ori_color, new_diffuse_color, new_features_dc, new_features_rest, new_indirect_dc, new_indirect_asg, new_indirect_rest, new_opacity, new_scaling, new_rotation, new_normal1, new_normal2)
+        self.densification_postfix(new_xyz, new_refl_strength, new_metalness, new_roughness, new_ori_color, new_diffuse_color, new_features_dc, new_features_rest, new_indirect_dc, new_indirect_asg, new_indirect_rest, new_opacity, new_scaling, new_rotation, new_normal1, new_normal2, new_ori_color_free=new_ori_color_free)
 
         prune_filter = torch.cat((selected_pts_mask, torch.zeros(N * selected_pts_mask.sum(), device="cuda", dtype=bool)))
         self.prune_points(prune_filter)
@@ -990,6 +1076,9 @@ class GaussianModel:
         new_metalness = self._metalness[selected_pts_mask]   # #
         new_roughness = self._roughness[selected_pts_mask]   # #
         new_ori_color = self._ori_color[selected_pts_mask]   # #
+        new_ori_color_free = None
+        if getattr(self, "_ori_color_free", None) is not None:
+            new_ori_color_free = self._ori_color_free[selected_pts_mask]
         new_diffuse_color = self._diffuse_color[selected_pts_mask]   # #
         new_normal1 = self._normal1[selected_pts_mask]       # #
         new_normal2 = self._normal2[selected_pts_mask]       # #
@@ -1005,7 +1094,7 @@ class GaussianModel:
         new_scaling = self._scaling[selected_pts_mask]
         new_rotation = self._rotation[selected_pts_mask]
 
-        self.densification_postfix(new_xyz, new_refl_strength, new_metalness, new_roughness, new_ori_color, new_diffuse_color, new_features_dc, new_features_rest, new_indirect_dc, new_indirect_asg, new_indirect_rest, new_opacities, new_scaling, new_rotation, new_normal1, new_normal2)
+        self.densification_postfix(new_xyz, new_refl_strength, new_metalness, new_roughness, new_ori_color, new_diffuse_color, new_features_dc, new_features_rest, new_indirect_dc, new_indirect_asg, new_indirect_rest, new_opacities, new_scaling, new_rotation, new_normal1, new_normal2, new_ori_color_free=new_ori_color_free)
 
     def densify_and_prune(self, max_grad, min_opacity, extent, max_screen_size):
         grads = self.xyz_gradient_accum / self.denom

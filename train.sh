@@ -53,3 +53,4 @@ python train.py -s data/ref_real/gardenspheres --eval  --white_background  -r 4
 
 
 
+python train.py -s data/origin/snake --eval --iterations 40000 --indirect_from_iter 10000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --shadow_removal_from_iter 20000 --diffusion_pretrained_model_name_or_path models --stage2_train_env 1

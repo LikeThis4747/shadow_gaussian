@@ -29,8 +29,7 @@ env_rayd2 = None
 def init_envrayd2(H,W):
     gy, gx = torch.meshgrid(torch.linspace( 0.0 + 1.0 / H, 1.0 - 1.0 / H, H, device='cuda'), 
                             torch.linspace(-1.0 + 1.0 / W, 1.0 - 1.0 / W, W, device='cuda'),
-                            # indexing='ij')
-                            )
+                            indexing='ij')
     
     sintheta, costheta = torch.sin(gy*np.pi), torch.cos(gy*np.pi)
     sinphi, cosphi     = torch.sin(gx*np.pi), torch.cos(gx*np.pi)

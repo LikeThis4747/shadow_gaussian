@@ -199,6 +199,10 @@ class OptimizationParams(ParamGroup):
         self.shadow_removal_from_iter = 20000
         self.diffusion_pretrained_model_name_or_path = ""  # empty means disabled
 
+        # my add: stage2 toggle - whether to train env_map during stage2 (0/1)
+        # default 0: freeze env_map, only train ori_color_free
+        self.stage2_train_env = 0
+
 
         super().__init__(parser, "Optimization Parameters")
 
