@@ -194,14 +194,12 @@ class OptimizationParams(ParamGroup):
         # shadow loss weight
         self.lambda_shadow = 0.0  # 默认
 
+        # env_shadow_mask regularization: encourage shadow envmap -> 0
+        # (disabled by default; set >0 to enable)
+        self.lambda_env_shadow_mask0 = 0.0001
 
-        # my add: stage2 diffusion shadow-removal settings
-        self.shadow_removal_from_iter = 20000
-        self.diffusion_pretrained_model_name_or_path = ""  # empty means disabled
-
-        # my add: stage2 toggle - whether to train env_map during stage2 (0/1)
-        # default 0: freeze env_map, only train ori_color_free
-        self.stage2_train_env = 0
+        # shadow renderer samples (only used when lambda_shadow > 0)
+        self.n_samples_shadow = 128
 
 
         super().__init__(parser, "Optimization Parameters")

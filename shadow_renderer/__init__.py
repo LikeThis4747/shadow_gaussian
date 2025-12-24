@@ -47,7 +47,9 @@ class ShadowRenderer(nn.Module):
         vis_masked = (depth >= 10).to(visibility.dtype).unsqueeze(-1)  # (N,1)
         visibility[mask_ns] = vis_masked
 
-        # 从采样方向查询环境光强度 (n_samples,H,W,3)
+        # 从采样方向查询环境光强度
+        # - RGB env: (S,H,W,3)
+        # - shadow env mask: (S,H,W,1)
         sampled_I = env_map(rays_samples, mode='pure_env')
 
         # 计算余弦权重 cos_theta = max(0, n · l)，并作为权重乘到分子与分母（Lambert 权重）
@@ -55,11 +57,16 @@ class ShadowRenderer(nn.Module):
         cos_theta = (rays_samples * normals_n.unsqueeze(0)).sum(-1) # (S,H,W)
         cos_theta = cos_theta.clamp(min=0.0).unsqueeze(-1)          # (S,H,W,1)
 
-        # 使用环境亮度对可见性进行加权平均，得到标量阴影掩码 (H,W,1)
-        numerator   = (visibility * sampled_I * cos_theta).sum(dim=0)            # (H,W,3)
-        denominator = (sampled_I * cos_theta).sum(dim=0).clamp(min=1e-6)         # (H,W,3)
-        shadow_values = numerator / denominator                       # (H,W,3)
-        shadow_mask = shadow_values.mean(dim=-1, keepdim=True)       # (H,W,1)
+        # 使用环境亮度/权重对可见性进行加权平均，得到标量阴影掩码 (H,W,1)
+        if sampled_I.shape[-1] == 1:
+            numerator   = (visibility * sampled_I * cos_theta).sum(dim=0)            # (H,W,1)
+            denominator = (sampled_I * cos_theta).sum(dim=0).clamp(min=1e-6)         # (H,W,1)
+            shadow_mask = numerator / denominator                                      # (H,W,1)
+        else:
+            numerator   = (visibility * sampled_I * cos_theta).sum(dim=0)            # (H,W,3)
+            denominator = (sampled_I * cos_theta).sum(dim=0).clamp(min=1e-6)         # (H,W,3)
+            shadow_values = numerator / denominator                                     # (H,W,3)
+            shadow_mask = shadow_values.mean(dim=-1, keepdim=True)                     # (H,W,1)
 
         # 对无效像素置零，保持形状
         shadow_mask = shadow_mask * mask.unsqueeze(-1)

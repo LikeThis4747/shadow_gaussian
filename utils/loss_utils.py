@@ -145,6 +145,22 @@ def calculate_loss(viewpoint_camera, pc, render_pkg, opt, iteration):
         tb_dict["loss_shadow"] = loss_shadow.item()
     else:
         tb_dict["loss_shadow"] = 0.0
+
+    # Regularize env_shadow_mask towards 0 (optional)
+    lambda_env_shadow_mask0 = float(getattr(opt, "lambda_env_shadow_mask0", 0.0))
+    shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
+    if (
+        shadow_renderer_enabled
+        and lambda_env_shadow_mask0 > 0.0
+        and getattr(pc, "env_shadow_mask", None) is not None
+    ):
+        # Regularize the *actual* shadow env values towards 0 (dark prior).
+        # Note: base is logit space; sigmoid(base)=0.5 when base=0.
+        loss_env_shadow_mask0 = torch.sigmoid(pc.env_shadow_mask.base).mean()
+        loss = loss + lambda_env_shadow_mask0 * loss_env_shadow_mask0
+        tb_dict["loss_env_shadow_mask0"] = loss_env_shadow_mask0.item()
+    else:
+        tb_dict["loss_env_shadow_mask0"] = 0.0
     
     tb_dict["loss"] = loss.item()
     

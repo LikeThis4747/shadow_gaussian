@@ -142,3 +142,46 @@ class EnvLight(torch.nn.Module):
         light = light.view(*prefix, -1)
         
         return torch.sigmoid(light)
+
+
+class EnvShadowMask(torch.nn.Module):
+    """Single-channel learnable cubemap used for shadow mask rendering.
+
+    This mimics `EnvLight(...).__call__(..., mode='pure_env')` sampling behavior.
+    """
+
+    def __init__(self, device=None, max_res=64, trainable=True):
+        super().__init__()
+        self.device = device if device is not None else 'cuda'
+        self.max_res = int(max_res)
+        self.trainable = bool(trainable)
+
+        # (6, R, R, 1)
+        self.base = torch.nn.Parameter(
+            torch.zeros(6, self.max_res, self.max_res, 1, dtype=torch.float32, device=self.device),
+            requires_grad=self.trainable,
+        )
+
+    def __call__(self, l, mode=None, roughness=None):
+        prefix = l.shape[:-1]
+        if len(prefix) != 3:
+            l = l.reshape(1, 1, -1, l.shape[-1])
+
+        if mode not in (None, 'pure_env'):
+            raise ValueError(f"EnvShadowMask only supports mode='pure_env', got: {mode}")
+
+        if l.dim() == 4:  # (B,H,W,3)
+            B = l.shape[0]
+            tex = self.base.unsqueeze(0)  # (1,6,R,R,1)
+            if B > 1:
+                tex = tex.expand(B, -1, -1, -1, -1).contiguous()
+        else:
+            tex = self.base[None, ...]
+
+        tex = tex.contiguous()
+        l = l.contiguous()
+        light = dr.texture(tex, l, filter_mode='linear', boundary_mode='cube')
+        light = light.view(*prefix, -1)
+
+        # Keep in [0,1]
+        return torch.sigmoid(light)

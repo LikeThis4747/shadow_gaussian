@@ -6,7 +6,7 @@ import os
 from utils.system_utils import mkdir_p
 from plyfile import PlyData, PlyElement
 from cubemapencoder import CubemapEncoder
-from scene.light import EnvLight
+from scene.light import EnvLight, EnvShadowMask
 from utils.sh_utils import RGB2SH
 from simple_knn._C import distCUDA2
 from utils.graphics_utils import BasicPointCloud, init_predefined_omega
@@ -115,6 +115,7 @@ class GaussianModel:
 
         self.env_map = None
         self.env_map_2 = None
+        self.env_shadow_mask = None
 
         # my add: stage2 shadow-removal (teacher env snapshot + trainable shadow-free ori_color)
         self.env_map_shadow = None
@@ -345,6 +346,21 @@ class GaussianModel:
             directions2 = get_env_direction2(H, W)
         return {'env1': self.env_map_2(directions1, mode="pure_env"), 'env2': self.env_map_2(directions2, mode="pure_env")}
 
+    def render_env_shadow_mask(self, H=512):
+        if getattr(self, "env_shadow_mask", None) is None:
+            return None
+        if H == self.env_H:
+            directions1 = self.env_directions1
+            directions2 = self.env_directions2
+        else:
+            W = H * 2
+            directions1 = get_env_direction1(H, W)
+            directions2 = get_env_direction2(H, W)
+        return {
+            'env1': self.env_shadow_mask(directions1, mode="pure_env"),
+            'env2': self.env_shadow_mask(directions2, mode="pure_env"),
+        }
+
     @property   
     def get_envmap(self): 
         return self.env_map
@@ -357,6 +373,10 @@ class GaussianModel:
     @property   
     def get_envmap_2(self): 
         return self.env_map_2
+
+    @property
+    def get_env_shadow_mask(self):
+        return self.env_shadow_mask
     
     @property   
     def get_refl_strength_to_total(self):
@@ -430,6 +450,9 @@ class GaussianModel:
         self.env_map = EnvLight(path=None, device='cuda', max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True).cuda()
         self.env_map_2 = EnvLight(path=None, device='cuda', max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True).cuda()
 
+        # Shadow mask env (single-channel cubemap, lightweight)
+        self.env_shadow_mask = EnvShadowMask(device='cuda', max_res=16, trainable=True).cuda()
+
         self.max_radii2D = torch.zeros((self.get_xyz.shape[0]), device="cuda")
 
     def training_setup(self, training_args):
@@ -448,6 +471,9 @@ class GaussianModel:
             {'params': self.env_map.parameters(), 'lr': training_args.envmap_cubemap_lr, "name": "env"},     
             {'params': self.env_map_2.parameters(), 'lr': training_args.envmap_cubemap_lr, "name": "env2"}     
         ]
+
+        if getattr(self, "env_shadow_mask", None) is not None:
+            l.append({'params': self.env_shadow_mask.parameters(), 'lr': training_args.envmap_cubemap_lr, "name": "env_shadow_mask"})
 
         self._normal1.requires_grad_(requires_grad=False)
         self._normal2.requires_grad_(requires_grad=False)
@@ -890,7 +916,8 @@ class GaussianModel:
     def _prune_optimizer(self, mask):
         optimizable_tensors = {}
         for group in self.optimizer.param_groups:
-            if group["name"] == "mlp" or group["name"] == "env" or group["name"] == "env2": continue   # #
+            if group["name"] in {"mlp", "env", "env2", "env_shadow_mask"}:
+                continue
             stored_state = self.optimizer.state.get(group['params'][0], None)
 
             if stored_state is not None:
@@ -942,7 +969,8 @@ class GaussianModel:
     def cat_tensors_to_optimizer(self, tensors_dict):
         optimizable_tensors = {}
         for group in self.optimizer.param_groups:
-            if group["name"] == "mlp" or group["name"] == "env" or group["name"] == "env2": continue   # #
+            if group["name"] in {"mlp", "env", "env2", "env_shadow_mask"}:
+                continue
             assert len(group["params"]) == 1
             # my add: allow optional optimizer groups (e.g. ori_color_free in stage2)
             if group["name"] not in tensors_dict:

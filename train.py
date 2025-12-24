@@ -120,13 +120,21 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
     diffusion_trainer = None
     stage2_started = False
 
+    # my add: stage2 enable flag (treat 0/-1 as disabled)
+    shadow_removal_from_iter = int(getattr(opt, "shadow_removal_from_iter", -1))
+    stage2_enabled = shadow_removal_from_iter > 0
+
+    # my shadow_render: shadow renderer / shadow loss switch
+    # treat lambda_shadow <= 0 as disabled (0 or -1)
+    shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
+
 
     # Training loop
     while iteration < TOT_ITER:
         iter_start.record()
 
         # my add: stage2 switch (after shadow_removal_from_iter)
-        stage2_active = (getattr(opt, "shadow_removal_from_iter", -1) >= 0) and (iteration >= int(opt.shadow_removal_from_iter))
+        stage2_active = stage2_enabled and (iteration >= shadow_removal_from_iter)
 
         if not stage2_active:
             gaussians.update_learning_rate(iteration)
@@ -186,8 +194,10 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             viewpoint_stack = scene.getTrainCameras().copy()
         viewpoint_cam = viewpoint_stack.pop(randint(0, len(viewpoint_stack) - 1))
 
-        # 加载 shadow GT（仅首次或每次都可；这里首次挂载后重用）
-        if not hasattr(viewpoint_cam, "shadow_mask"):
+        # 加载 shadow GT：Stage2 或 shadow_render 任一开启时才需要
+        # - Stage2 用于 non-shadow mask loss
+        # - shadow_render 用于 shadow loss / shadow visualization
+        if (stage2_enabled or shadow_renderer_enabled) and (not hasattr(viewpoint_cam, "shadow_mask")):
             shadow_dir = os.path.join(dataset.source_path, "shadow_mask")
             # 假设 image_name 已不含扩展名；若包含扩展需去掉
             base_name = os.path.splitext(viewpoint_cam.image_name)[0]
@@ -200,13 +210,15 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             if shadow_path:
                 arr = imageio.imread(shadow_path)
                 if arr.ndim == 3:
-                    arr = arr[...,0]
-                arr = arr.astype(np.float32) / 255.0                      # (H_full,W_full)
-                full = torch.from_numpy(arr)[None,None].to("cuda")        # (1,1,H_full,W_full)
+                    arr = arr[..., 0]
+                arr = arr.astype(np.float32) / 255.0  # (H_full,W_full)
+                full = torch.from_numpy(arr)[None, None].to("cuda")  # (1,1,H_full,W_full)
                 # 目标分辨率 = 渲染用分辨率
                 Ht, Wt = viewpoint_cam.original_image.shape[-2], viewpoint_cam.original_image.shape[-1]
-                down = torch.nn.functional.interpolate(full, size=(Ht, Wt), mode='bilinear', align_corners=False)[0]  # (1,Ht,Wt)
-                viewpoint_cam.shadow_mask = (1 - down).clamp_(0,1)
+                down = torch.nn.functional.interpolate(
+                    full, size=(Ht, Wt), mode="bilinear", align_corners=False
+                )[0]  # (1,Ht,Wt)
+                viewpoint_cam.shadow_mask = (1 - down).clamp_(0, 1)
             else:
                 viewpoint_cam.shadow_mask = None
     
@@ -392,8 +404,8 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         with torch.no_grad():
             HAS_RESET0 = False  # 续训安全：先给默认
             # my add: force-save visualization at stage2 start (iter/iter+1/iter+2) for debugging
-            stage2_start_iter = int(getattr(opt, "shadow_removal_from_iter", -1))
-            force_vis_steps = {stage2_start_iter, stage2_start_iter + 1, stage2_start_iter + 2}
+            stage2_start_iter = shadow_removal_from_iter if stage2_enabled else -1
+            force_vis_steps = {stage2_start_iter, stage2_start_iter + 1, stage2_start_iter + 2} if stage2_enabled else set()
             force_stage2_vis = stage2_active and (iteration in force_vis_steps)
 
             if (iteration % TEST_INTERVAL == 0) or (iteration == first_iter + 1) or (iteration == opt.volume_render_until_iter + 1) or force_stage2_vis:
@@ -409,6 +421,8 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                     iteration,
                     initial_stage,
                     stage2_active=stage2_active,
+                    stage2_enabled=stage2_enabled,
+                    shadow_renderer_enabled=shadow_renderer_enabled,
                     diffusion_trainer=diffusion_trainer,
                 )
 
@@ -421,8 +435,10 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             if iteration % TEST_INTERVAL == 0:
                 psnr_test = evaluate_psnr(scene, render, {"pipe": pipe, "bg_color": background, "opt": opt})
             if iteration % 10 == 0:
+                shadow_loss_val = tb_dict.get("loss_shadow", 0.0)
                 loss_dict = {
                     "Loss": f"{ema_loss_for_log:.{5}f}",
+                    "Shadow": f"{float(shadow_loss_val):.{5}f}",
                     "Distort": f"{ema_dist_for_log:.{5}f}",
                     "Normal": f"{ema_normal_for_log:.{5}f}",
                     "Points": f"{len(gaussians.get_xyz)}",
@@ -438,9 +454,12 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                 tb_writer.add_scalar('train_loss_patches/dist_loss', ema_dist_for_log, iteration)
                 tb_writer.add_scalar('train_loss_patches/normal_loss', ema_normal_for_log, iteration)
             
-            # 在 with torch.no_grad(): 内写其它标量的地方追加
+            # my shadow render在 with torch.no_grad(): 内写其它标量的地方追加
             if tb_writer and "loss_shadow" in tb_dict:
                 tb_writer.add_scalar('train_loss_patches/shadow_loss', tb_dict["loss_shadow"], iteration)
+
+            if tb_writer and "loss_env_shadow_mask0" in tb_dict:
+                tb_writer.add_scalar('train_loss_patches/env_shadow_mask0_loss', tb_dict["loss_env_shadow_mask0"], iteration)
 
             training_report(tb_writer, iteration, Ll1, loss, l1_loss, iter_start.elapsed_time(iter_end),
                             testing_iterations, scene, render, {"pipe": pipe, "bg_color": background, "opt":opt})
@@ -504,6 +523,7 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                 
             # if (iteration >= opt.indirect_from_iter and iteration % MESH_EXTRACT_INTERVAL == 0) or iteration == (opt.indirect_from_iter):
             # my add: skip mesh extraction/update during stage2
+            # if (not stage2_active) and ((iteration >= opt.indirect_from_iter and iteration % MESH_EXTRACT_INTERVAL == 0) or iteration == (opt.indirect_from_iter)):
             if (not stage2_active) and ((iteration >= opt.indirect_from_iter and iteration % MESH_EXTRACT_INTERVAL == 0) or iteration == (opt.indirect_from_iter)):
             # my debug
             # if (iteration >= opt.indirect_from_iter) or iteration == (opt.indirect_from_iter):
@@ -572,7 +592,20 @@ def reset_gaussian_para(gaussians, opt):
 
 
 
-def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt, iteration, initial_stage, stage2_active=False, diffusion_trainer=None):
+def save_training_vis(
+    viewpoint_cam,
+    gaussians,
+    background,
+    render_fn,
+    pipe,
+    opt,
+    iteration,
+    initial_stage,
+    stage2_active=False,
+    stage2_enabled=False,
+    shadow_renderer_enabled=False,
+    diffusion_trainer=None,
+):
     with torch.no_grad():
         # render_pkg = render_fn(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
 
@@ -650,8 +683,12 @@ def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt
                     render_pkg["indirect_light"],
                 ]
 
-        # 预测阴影
-        if "shadow_mask" in render_pkg:
+        # my shadow_render: 预测阴影（仅当 shadow_render 开启时展示）
+        print(
+            f"shadow_renderer_enabled = {shadow_renderer_enabled}\n"
+            f"shadow_mask in render_pkg = {'shadow_mask' in render_pkg}"
+        )
+        if shadow_renderer_enabled and ("shadow_mask" in render_pkg):
             pred_sm = render_pkg["shadow_mask"]                 # (1,H,W)
             # GT 阴影（你前面加载时存在 viewpoint_cam.shadow_mask）
             gt_sm = getattr(viewpoint_cam, "shadow_mask", None) # 或改为 gt_shadow_mask
@@ -678,7 +715,8 @@ def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt
         #   输出：{iteration:06d}_diffdebug.png (4行x3列)
         #     行：gt / render / diffuse / albedo
         #     列：ori_color(teacher) / ori_color_free(free) / diffusion(ori_color输入)
-        if getattr(opt, "diffusion_pretrained_model_name_or_path", "") != "":
+        # my add: diffusion debug 是 Stage2 实验的一部分；Stage2 关闭时不应加载 diffusers/额外写图
+        if stage2_enabled and (getattr(opt, "diffusion_pretrained_model_name_or_path", "") != ""):
             try:
                 # lazy init + cache
                 if not hasattr(save_training_vis, "_diffusion_trainer") or (save_training_vis._diffusion_trainer is None):
@@ -713,7 +751,7 @@ def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt
 
                 diffusion_trainer = save_training_vis._diffusion_trainer
 
-                stage2_active_local = (not initial_stage) and hasattr(opt, "shadow_removal_from_iter") and (iteration >= opt.shadow_removal_from_iter)
+                stage2_active_local = bool(stage2_active)
 
                 if stage2_active_local:
                     # teacher render: ori_color + frozen envmap_shadow (if available)
@@ -878,6 +916,22 @@ def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt
             ]
             grid = make_grid(grid, nrow=1, padding=10)
             save_image(grid, os.path.join(args.visualize_path, f"{iteration:06d}_env.png"))
+
+            # my shadow_render: visualize env_shadow_mask (same layout as env_map)
+            env_shadow = gaussians.render_env_shadow_mask()
+            if env_shadow is not None:
+                def _to_rgb_chw(x):
+                    x = x.permute(2, 0, 1)
+                    if x.shape[0] == 1:
+                        x = x.repeat(3, 1, 1)
+                    return x
+
+                grid_shadow = [
+                    _to_rgb_chw(env_shadow["env1"]),
+                    _to_rgb_chw(env_shadow["env2"]),
+                ]
+                grid_shadow = make_grid(grid_shadow, nrow=1, padding=10)
+                save_image(grid_shadow, os.path.join(args.visualize_path, f"{iteration:06d}_env_shadow_mask.png"))
 
       
 NORM_CONDITION_OUTSIDE = False
