@@ -40,3 +40,5 @@ python train.py -s data/origin/scene009_shadowfree --eval --iterations 20000 --i
 python train.py -s data/origin/scene010_shadowfree --eval --iterations 20000 --indirect_from_iter 10000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4
 
 python train.py -s data/origin/scene008 --eval --iterations 20000 --indirect_from_iter 10000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.2
+
+python train.py -s data/origin/snake --eval --iterations 15001 --indirect_from_iter 6000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.1

@@ -180,6 +180,133 @@ class EnvShadowMask(torch.nn.Module):
 
         tex = tex.contiguous()
         l = l.contiguous()
+
+        # ===== DEBUG (removable) =====
+        # Enable by: DEBUG_ENVMASK_CUBE=1
+        # Prints which face dr.texture(boundary_mode='cube') samples for 6 axis directions
+        # under this repo's cubemap convention (scene/light_utils.py::cube_to_dir).
+        # This block does NOT modify `tex` and does not affect training outputs.
+        # try:
+        #     os_mod = __import__("os")
+        #     debug_on = os_mod.environ.get("DEBUG_ENVMASK_CUBE", "0") == "1"
+        # except Exception:
+        #     debug_on = False
+        # debug_on = True
+        # if debug_on:
+        #     self._dbg_envmask_cube_printed = True
+        #     try:
+        #         with torch.no_grad():
+        #             # Face order must match cube_to_dir(s, gx, gy):
+        #             # 0:+X, 1:-X, 2:+Y, 3:-Y, 4:+Z, 5:-Z
+        #             face_names = ["+X", "-X", "+Y", "-Y", "+Z", "-Z"]
+
+        #             def pick_face_and_xy(d: torch.Tensor):
+        #                 # d: (3,) assumed normalized
+        #                 x, y, z = float(d[0]), float(d[1]), float(d[2])
+        #                 ax, ay, az = abs(x), abs(y), abs(z)
+        #                 if ax >= ay and ax >= az:
+        #                     m = ax if ax > 1e-12 else 1e-12
+        #                     if x >= 0:
+        #                         s = 0
+        #                         gx = -z / m
+        #                         gy = -y / m
+        #                     else:
+        #                         s = 1
+        #                         gx = z / m
+        #                         gy = -y / m
+        #                 elif ay >= ax and ay >= az:
+        #                     m = ay if ay > 1e-12 else 1e-12
+        #                     if y >= 0:
+        #                         s = 2
+        #                         gx = x / m
+        #                         gy = z / m
+        #                     else:
+        #                         s = 3
+        #                         gx = x / m
+        #                         gy = -z / m
+        #                 else:
+        #                     m = az if az > 1e-12 else 1e-12
+        #                     if z >= 0:
+        #                         s = 4
+        #                         gx = x / m
+        #                         gy = -y / m
+        #                     else:
+        #                         s = 5
+        #                         gx = -x / m
+        #                         gy = -y / m
+        #                 return s, gx, gy
+
+        #             def xy_to_pixel(gx: float, gy: float, res: int):
+        #                 # approximate continuous pixel coords in [0, res-1]
+        #                 u = (gx + 1.0) * 0.5 * (res - 1)
+        #                 v = (gy + 1.0) * 0.5 * (res - 1)
+        #                 return u, v
+
+        #             B = int(tex.shape[0])
+        #             R = int(tex.shape[2])
+        #             print(f"[DEBUG_ENVMASK_CUBE] tex shape={tuple(tex.shape)} (B={B}, R={R})")
+        #             # Probe directions (including (0,0,-1) asked)
+        #             probe = torch.tensor(
+        #                 [
+        #                     [1.0, 0.0, 0.0],
+        #                     [-1.0, 0.0, 0.0],
+        #                     [0.0, 1.0, 0.0],
+        #                     [0.0, -1.0, 0.0],
+        #                     [0.0, 0.0, 1.0],
+        #                     [0.0, 0.0, -1.0],
+        #                 ],
+        #                 device=tex.device,
+        #                 dtype=torch.float32,
+        #             )
+        #             probe = probe / (probe.norm(dim=-1, keepdim=True) + 1e-12)
+
+        #             # Verify actual face selection by sampling a synthetic face-id cubemap.
+        #             # Use nearest to avoid interpolation.
+        #             face_id_tex = torch.empty((1, 6, R, R, 1), device=tex.device, dtype=torch.float32)
+        #             for s in range(6):
+        #                 face_id_tex[0, s, :, :, 0] = float(s)
+        #             face_id_tex = face_id_tex.contiguous()
+
+        #             sampled_face_ids = dr.texture(
+        #                 face_id_tex,
+        #                 probe.view(1, 1, -1, 3).contiguous(),
+        #                 filter_mode='nearest',
+        #                 boundary_mode='cube',
+        #             )[0, 0, :, 0].detach().cpu().numpy().tolist()
+
+        #             # Also sample the real tex to show the actual values returned by dr.texture
+        #             # for these directions.
+        #             tex0 = tex[:1].contiguous()
+        #             sampled_tex_nearest = dr.texture(
+        #                 tex0,
+        #                 probe.view(1, 1, -1, 3).contiguous(),
+        #                 filter_mode='nearest',
+        #                 boundary_mode='cube',
+        #             )[0, 0, :, 0].detach().cpu().numpy().tolist()
+        #             sampled_tex_linear = dr.texture(
+        #                 tex0,
+        #                 probe.view(1, 1, -1, 3).contiguous(),
+        #                 filter_mode='linear',
+        #                 boundary_mode='cube',
+        #             )[0, 0, :, 0].detach().cpu().numpy().tolist()
+
+        #             for i in range(6):
+        #                 d = probe[i]
+        #                 s, gx, gy = pick_face_and_xy(d)
+        #                 u, v = xy_to_pixel(gx, gy, R)
+        #                 sid = int(s)
+        #                 sid_dr = float(sampled_face_ids[i])
+        #                 print(
+        #                     f"[DEBUG_ENVMASK_CUBE] dir={d.detach().cpu().numpy().tolist()} "
+        #                     f"-> face={sid}({face_names[sid]}), gx={gx:+.3f}, gy={gy:+.3f}, "
+        #                     f"pix(u={u:.2f}, v={v:.2f}); dr.texture(face_id)={sid_dr:.3f}; "
+        #                     f"tex(nearest)={float(sampled_tex_nearest[i]):+.6f}; "
+        #                     f"tex(linear)={float(sampled_tex_linear[i]):+.6f}"
+        #                 )
+        #     except Exception as e:
+        #         print(f"[DEBUG_ENVMASK_CUBE] failed: {e}")
+        # # ===== DEBUG END =====
+
         light = dr.texture(tex, l, filter_mode='linear', boundary_mode='cube')
         light = light.view(*prefix, -1)
 

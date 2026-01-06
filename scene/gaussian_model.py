@@ -131,6 +131,7 @@ class GaussianModel:
         # my add: include envmap weights in checkpoint (otherwise EnvLight.base stays zeros -> gray on resume)
         env_state = self.env_map.state_dict() if self.env_map is not None else None
         env2_state = self.env_map_2.state_dict() if self.env_map_2 is not None else None
+        env_shadow_mask_state = self.env_shadow_mask.state_dict() if getattr(self, "env_shadow_mask", None) is not None else None
         ori_color_free_state = self._ori_color_free.detach() if getattr(self, "_ori_color_free", None) is not None else None
 
         return (
@@ -159,12 +160,14 @@ class GaussianModel:
             env_state,
             env2_state,
             ori_color_free_state,
+            env_shadow_mask_state,
         )
     
     def restore(self, model_args, training_args):
         # Backward-compatible restore:
         # - old checkpoints: len(model_args) == 22 (no envmap saved)
-        # - new checkpoints: len(model_args) >= 25 (env1/env2/ori_color_free saved)
+        # - new checkpoints: len(model_args) == 25 (env1/env2/ori_color_free saved)
+        # - newer checkpoints: len(model_args) >= 26 (also env_shadow_mask saved)
         if len(model_args) == 22:
             (self.active_sh_degree,
              self._xyz,
@@ -188,8 +191,8 @@ class GaussianModel:
              denom,
              opt_dict,
              self.spatial_lr_scale) = model_args
-            env_state, env2_state, ori_color_free_state = None, None, None
-        else:
+            env_state, env2_state, ori_color_free_state, env_shadow_mask_state = None, None, None, None
+        elif len(model_args) == 25:
             (self.active_sh_degree,
              self._xyz,
              self._refl_strength,
@@ -215,6 +218,34 @@ class GaussianModel:
              env_state,
              env2_state,
              ori_color_free_state) = model_args
+            env_shadow_mask_state = None
+        else:
+            (self.active_sh_degree,
+             self._xyz,
+             self._refl_strength,
+             self._metalness,
+             self._roughness,
+             self._ori_color,
+             self._diffuse_color,
+             self._features_dc,
+             self._features_rest,
+             self._indirect_dc,
+             self._indirect_rest,
+             self._indirect_asg,
+             self._scaling,
+             self._rotation,
+             self._opacity,
+             self._normal1,
+             self._normal2,
+             self.max_radii2D,
+             xyz_gradient_accum,
+             denom,
+             opt_dict,
+             self.spatial_lr_scale,
+             env_state,
+             env2_state,
+             ori_color_free_state,
+             env_shadow_mask_state) = model_args
 
         self._indirect_asg = nn.Parameter(torch.zeros(self._rotation.shape[0], 32, 5, device='cuda').requires_grad_(True))
         self.training_setup(training_args)
@@ -227,6 +258,8 @@ class GaussianModel:
             if (env2_state is not None) and (getattr(self, "env_map_2", None) is not None):
                 self.env_map_2.load_state_dict(env2_state)
                 self.env_map_2.build_mips()
+            if (env_shadow_mask_state is not None) and (getattr(self, "env_shadow_mask", None) is not None):
+                self.env_shadow_mask.load_state_dict(env_shadow_mask_state)
         except Exception as e:
             print(f"[WARN] restore envmap from checkpoint failed: {e}")
 
@@ -451,7 +484,8 @@ class GaussianModel:
         self.env_map_2 = EnvLight(path=None, device='cuda', max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True).cuda()
 
         # Shadow mask env (single-channel cubemap, lightweight)
-        self.env_shadow_mask = EnvShadowMask(device='cuda', max_res=16, trainable=True).cuda()
+        shadow_res = int(getattr(args, "env_shadow_mask_res", 16))
+        self.env_shadow_mask = EnvShadowMask(device='cuda', max_res=shadow_res, trainable=True).cuda()
 
         self.max_radii2D = torch.zeros((self.get_xyz.shape[0]), device="cuda")
 

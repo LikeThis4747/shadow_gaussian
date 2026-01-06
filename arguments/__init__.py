@@ -70,6 +70,8 @@ class ModelParams(ParamGroup):
         self.envmap_max_res = 128
         self.envmap_max_roughness = 0.5
         self.envmap_min_roughness = 0.08
+        # EnvShadowMask Settings
+        self.env_shadow_mask_res = 64
         self.relight = False
 
         super().__init__(parser, "Loading Parameters", sentinel)
@@ -199,7 +201,7 @@ class OptimizationParams(ParamGroup):
         self.lambda_env_shadow_mask0 = 0.0001
 
         # shadow renderer samples (only used when lambda_shadow > 0)
-        self.n_samples_shadow = 128
+        self.n_samples_shadow = 256
 
 
         super().__init__(parser, "Optimization Parameters")

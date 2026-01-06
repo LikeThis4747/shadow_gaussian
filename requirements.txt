@@ -12,6 +12,7 @@ opencv_python==4.10.0.84
 Pillow==11.1.0
 plyfile==1.1
 raytracing==0.1.0
+rembg==2.0.61
 scipy==1.15.1
 setuptools==71.0.4
 # skimage==0.0

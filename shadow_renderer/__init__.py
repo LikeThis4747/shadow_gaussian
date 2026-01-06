@@ -30,7 +30,8 @@ class ShadowRenderer(nn.Module):
 
         # 基于表面法线在半球上采样 n_samples 条方向（仅占位，未实现）
         # 约定: 返回形状为 (n_samples, H, W, 3)，且为单位向量（世界坐标系）。
-        rays_samples = sample_hemisphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
+        # rays_samples = sample_hemisphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
+        rays_samples = sample_sphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
 
         # 将掩码扩展至 (n_samples, H, W)
         mask_ns = mask.unsqueeze(0).expand(n_samples, -1, -1)
@@ -84,7 +85,9 @@ def sample_hemisphere_directions(normal_map: torch.Tensor, n_samples: int, min_e
     dtype = normal_map.dtype
 
     H, W, _ = normal_map.shape
-    normals = F.normalize(normal_map.view(-1, 3), dim=-1)  # (Npix,3)
+    # normals = F.normalize(normal_map.view(-1, 3), dim=-1)  # (Npix,3)
+    # NOTE: normal_map may be non-contiguous (e.g. from permute), so use reshape() instead of view().
+    normals = F.normalize(normal_map.reshape(-1, 3), dim=-1)  # (Npix,3)
     Npix = normals.shape[0]
 
     # 规则网格采样 (phi, theta)
@@ -141,6 +144,115 @@ def sample_hemisphere_directions(normal_map: torch.Tensor, n_samples: int, min_e
 
     global_dirs = torch.matmul(local_dirs, T.transpose(1, 2))  # (Npix,S,3)
     global_dirs = F.normalize(global_dirs, dim=-1)
-    global_dirs = global_dirs.view(H, W, S_final, 3).permute(2, 0, 1, 3).contiguous()  # (S,H,W,3)
+    global_dirs = global_dirs.reshape(H, W, S_final, 3).permute(2, 0, 1, 3).contiguous()  # (S,H,W,3)
 
+    return global_dirs
+
+
+def sample_sphere_directions(normal_map: torch.Tensor, n_samples: int, min_elevation_deg=5.0) -> torch.Tensor:
+    """根据每个像素法线在整球面上生成 n_samples 个方向。
+
+    采样策略与 sample_hemisphere_directions 保持一致（规则网格 + 不足时随机补足）。
+    区别在于：同时包含法线正向半球与反向半球（上下两个半球）。
+
+    为避免贴近切平面的方向，沿用最小抬升角 min_elevation_deg：
+    - 上半球：polar angle theta ∈ [0, pi/2 - min_elevation]
+    - 下半球：等价于将上半球方向的 z 分量取负（相对法线反向），从而同样避开地平线附近。
+
+    Args:
+        normal_map: (H, W, 3) 世界空间法线
+        n_samples: 采样方向数量
+        min_elevation_deg: 最小抬升角（度），对上下半球都生效
+
+    Returns:
+        (n_samples, H, W, 3) 归一化世界空间方向
+    """
+    device = normal_map.device
+    dtype = normal_map.dtype
+
+    H, W, _ = normal_map.shape
+    normals = F.normalize(normal_map.reshape(-1, 3), dim=-1)  # (Npix,3)
+    Npix = normals.shape[0]
+
+    n_samples = int(n_samples)
+    if n_samples <= 0:
+        raise ValueError(f"n_samples must be > 0, got {n_samples}")
+
+    epsilon = 1e-6
+    min_elevation_rad = float(min_elevation_deg) * math.pi / 180.0
+    max_theta = (math.pi / 2) - min_elevation_rad
+    if max_theta <= 0:
+        raise ValueError(
+            f"min_elevation_deg={min_elevation_deg} is too large; it must be < 90 degrees."
+        )
+
+    def _sample_local_hemisphere(sample_count: int) -> torch.Tensor:
+        """Sample local hemisphere directions around +Z with min elevation."""
+        sample_count = int(sample_count)
+        if sample_count <= 0:
+            return torch.empty((0, 3), device=device, dtype=dtype)
+
+        n_phi = max(1, int(math.sqrt(sample_count * 2)))
+        n_theta = max(1, sample_count // max(1, n_phi))
+        if n_phi * n_theta == 0:
+            n_phi, n_theta = 1, sample_count
+
+        phi_vals = torch.linspace(0, 2 * math.pi - epsilon, n_phi, device=device, dtype=dtype)
+        theta_vals = torch.linspace(0, max_theta - epsilon, n_theta, device=device, dtype=dtype)
+
+        phi_grid, theta_grid = torch.meshgrid(phi_vals, theta_vals, indexing='ij')
+        phi = phi_grid.reshape(-1)
+        theta = theta_grid.reshape(-1)
+        S = phi.shape[0]
+
+        if S > sample_count:
+            phi = phi[:sample_count]
+            theta = theta[:sample_count]
+        elif S < sample_count:
+            extra = sample_count - S
+            phi_extra = 2 * math.pi * torch.rand(extra, device=device, dtype=dtype)
+            theta_extra = torch.arccos(
+                torch.rand(extra, device=device, dtype=dtype) * (1 - math.cos(max_theta)) + math.cos(max_theta)
+            ).clamp(0, max_theta - epsilon)
+            phi = torch.cat([phi, phi_extra], dim=0)
+            theta = torch.cat([theta, theta_extra], dim=0)
+
+        sin_theta = torch.sin(theta)
+        cos_theta = torch.cos(theta)
+        return torch.stack([
+            sin_theta * torch.cos(phi),
+            sin_theta * torch.sin(phi),
+            cos_theta,
+        ], dim=-1)  # (S,3)
+
+    # Split samples across the two hemispheres.
+    n_up = (n_samples + 1) // 2
+    n_down = n_samples - n_up
+
+    local_up = _sample_local_hemisphere(n_up)  # z > 0
+    if n_down > 0:
+        local_down = _sample_local_hemisphere(n_down)
+        local_down = local_down.clone()
+        local_down[:, 2] = -local_down[:, 2]
+        local_dirs = torch.cat([local_up, local_down], dim=0)  # (n_samples,3)
+    else:
+        local_dirs = local_up
+
+    # Expand to per-pixel: (Npix,S,3)
+    local_dirs = local_dirs.unsqueeze(0).expand(Npix, -1, -1)
+
+    # Construct orthonormal basis per pixel: (tangent, bitangent, normal)
+    z_axis = torch.tensor([0.0, 0.0, 1.0], device=device, dtype=dtype).expand_as(normals)
+    tangent = torch.cross(z_axis, normals)
+    deg_mask = (tangent.norm(dim=-1) < 1e-6)
+    if deg_mask.any():
+        fallback = torch.tensor([1.0, 0.0, 0.0], device=device, dtype=dtype).expand_as(tangent)
+        tangent[deg_mask] = torch.cross(fallback[deg_mask], normals[deg_mask])
+    tangent = F.normalize(tangent, dim=-1)
+    bitangent = F.normalize(torch.cross(normals, tangent), dim=-1)
+    T = torch.stack([tangent, bitangent, normals], dim=-1)  # (Npix,3,3)
+
+    global_dirs = torch.matmul(local_dirs, T.transpose(1, 2))  # (Npix,S,3)
+    global_dirs = F.normalize(global_dirs, dim=-1)
+    global_dirs = global_dirs.reshape(H, W, n_samples, 3).permute(2, 0, 1, 3).contiguous()
     return global_dirs
