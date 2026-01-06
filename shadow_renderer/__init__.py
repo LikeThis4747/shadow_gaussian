@@ -30,8 +30,8 @@ class ShadowRenderer(nn.Module):
 
         # 基于表面法线在半球上采样 n_samples 条方向（仅占位，未实现）
         # 约定: 返回形状为 (n_samples, H, W, 3)，且为单位向量（世界坐标系）。
-        # rays_samples = sample_hemisphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
-        rays_samples = sample_sphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
+        rays_samples = sample_hemisphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
+        # rays_samples = sample_sphere_directions(normal_map, n_samples, min_elevation_deg=5.0)
 
         # 将掩码扩展至 (n_samples, H, W)
         mask_ns = mask.unsqueeze(0).expand(n_samples, -1, -1)

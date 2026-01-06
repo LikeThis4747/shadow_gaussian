@@ -221,6 +221,26 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                 viewpoint_cam.shadow_mask = (1 - down).clamp_(0, 1)
             else:
                 viewpoint_cam.shadow_mask = None
+
+            # my add: load edge mask (object=black(0), background=white(1)) for masked shadow loss
+            edge_dir = os.path.join(dataset.source_path, "edge")
+            edge_path = None
+            for ext in (".png", ".jpg", ".jpeg"):
+                p = os.path.join(edge_dir, base_name + ext)
+                if os.path.isfile(p):
+                    edge_path = p
+                    break
+            if edge_path:
+                e = imageio.imread(edge_path)
+                if e.ndim == 3:
+                    e = e[..., 0]
+                e = e.astype(np.float32) / 255.0  # (H_full,W_full), background~1, object~0
+                e_full = torch.from_numpy(e)[None, None].to("cuda")
+                Ht, Wt = viewpoint_cam.original_image.shape[-2], viewpoint_cam.original_image.shape[-1]
+                e_down = torch.nn.functional.interpolate(e_full, size=(Ht, Wt), mode="nearest")[0]  # (1,Ht,Wt)
+                viewpoint_cam.edge_mask = (e_down > 0.5).to(torch.float32)  # (1,H,W), background=1
+            else:
+                viewpoint_cam.edge_mask = None
     
         # Set render
         render = select_render_method(iteration, opt, initial_stage)

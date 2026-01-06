@@ -201,7 +201,7 @@ class OptimizationParams(ParamGroup):
         self.lambda_env_shadow_mask0 = 0.0001
 
         # shadow renderer samples (only used when lambda_shadow > 0)
-        self.n_samples_shadow = 256
+        self.n_samples_shadow = 128
 
 
         super().__init__(parser, "Optimization Parameters")

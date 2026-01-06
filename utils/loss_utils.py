@@ -140,7 +140,13 @@ def calculate_loss(viewpoint_camera, pc, render_pkg, opt, iteration):
     if getattr(opt, "lambda_shadow", 0.0) > 0 and "shadow_mask" in render_pkg and getattr(viewpoint_camera, "shadow_mask", None) is not None:
         pred = render_pkg["shadow_mask"]            # (1,H,W)
         gt   = viewpoint_camera.shadow_mask         # (1,H,W)
-        loss_shadow = F.l1_loss(pred, gt)
+
+        edge_mask = getattr(viewpoint_camera, "edge_mask", None)  # (1,H,W), background=1, object=0
+        if edge_mask is not None and edge_mask.shape[-2:] == pred.shape[-2:]:
+            diff = torch.abs(pred - gt)
+            loss_shadow = (diff * edge_mask).sum() / (edge_mask.sum() + 1e-6)
+        else:
+            loss_shadow = F.l1_loss(pred, gt)
         loss = loss + opt.lambda_shadow * loss_shadow
         tb_dict["loss_shadow"] = loss_shadow.item()
     else:
