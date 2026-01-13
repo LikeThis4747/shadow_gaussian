@@ -7,6 +7,29 @@ import numpy as np
 import imageio.v2 as imageio
 
 
+def _get_env_direction2(H: int, W: int, device: str = "cuda"):
+    """Match scene/gaussian_model.py::get_env_direction2.
+
+    Returns: (H, W, 3) world directions.
+    """
+    import torch
+
+    gx, gy = torch.meshgrid(
+        torch.linspace(-torch.pi, torch.pi, W, device=device),
+        torch.linspace(0, torch.pi, H, device=device),
+        indexing="xy",
+    )
+    env_directions = torch.stack(
+        (
+            torch.sin(gy) * torch.cos(gx),
+            torch.sin(gy) * torch.sin(gx),
+            torch.cos(gy),
+        ),
+        dim=-1,
+    )
+    return env_directions
+
+
 FACE_NAMES = ["+X", "-X", "+Y", "-Y", "+Z", "-Z"]
 FACE_TAGS = ["pX", "mX", "pY", "mY", "pZ", "mZ"]
 
@@ -259,8 +282,8 @@ def _write_face_orientation_report(out_dir: Path, prefix: str):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output_dir", type=str, default="output/snake/snake-1226_1205_cubemap64")
-    parser.add_argument("--checkpoint", type=str, default="chkpnt10000.pth")
+    parser.add_argument("--output_dir", type=str, default="output/bread1/bread1-0112_1528_env16")
+    parser.add_argument("--checkpoint", type=str, default="chkpnt20000.pth")
     parser.add_argument(
         "--which",
         type=str,
@@ -325,8 +348,12 @@ def main():
     )
     print(f"Saved faces+cube-net: {grid_path} (vmin={vmin:.6f}, vmax={vmax:.6f})")
 
-    # Save a latlong view consistent with latlong_to_cubemap/cubemap_to_latlong
-    latlong = cubemap_to_latlong(cubemap.to(device="cuda"), (int(args.latlong_h), int(args.latlong_w)), device="cuda")
+    # Save a latlong view with the SAME sampling order as training code:
+    # - sample in logit space (base) using dr.texture
+    # - then apply sigmoid
+    # This matches scene/light.py::EnvLight.__call__(mode='pure_env')
+    latlong_logits = cubemap_to_latlong(base.to(device="cuda"), (int(args.latlong_h), int(args.latlong_w)), device="cuda")
+    latlong = torch.sigmoid(latlong_logits) if args.value_mode == "sigmoid" else latlong_logits
     latlong_np = latlong.detach().float().cpu().numpy()
 
     if latlong_np.shape[-1] == 1:
@@ -336,6 +363,29 @@ def main():
     lat_path = save_dir / f"{prefix}_{args.value_mode}_latlong.png"
     imageio.imwrite(lat_path, lat_img)
     print(f"Saved latlong: {lat_path}")
+
+    # Additionally, save a view sampled with the same direction grid as
+    # scene/gaussian_model.py::get_env_direction2 (used by GaussianModel.render_env_map*).
+    # Keep the same sampling order (sample base/logits, then apply sigmoid optionally).
+    import nvdiffrast.torch as dr
+
+    dirs2 = _get_env_direction2(int(args.latlong_h), int(args.latlong_w), device="cuda")
+    latlong2_logits = dr.texture(
+        base.to(device="cuda")[None, ...],
+        dirs2[None, ...].contiguous(),
+        filter_mode="linear",
+        boundary_mode="cube",
+    )[0]
+    latlong2 = torch.sigmoid(latlong2_logits) if args.value_mode == "sigmoid" else latlong2_logits
+    latlong2_np = latlong2.detach().float().cpu().numpy()
+
+    if latlong2_np.shape[-1] == 1:
+        lat2_img = (np.clip(latlong2_np[..., 0], 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+    else:
+        lat2_img = (np.clip(latlong2_np, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+    lat2_path = save_dir / f"{prefix}_{args.value_mode}_latlong_envdir2.png"
+    imageio.imwrite(lat2_path, lat2_img)
+    print(f"Saved latlong (env_direction2): {lat2_path}")
 
     # Save orientation guide (which face is which + corner directions)
     _write_face_orientation_report(save_dir, prefix)

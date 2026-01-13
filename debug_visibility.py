@@ -98,8 +98,8 @@ def _compute_visibility_for_pixel(
 	origin = intersections[py, px]  # (3,)
 
 	# Use the same hemisphere sampler as shadow_renderer
-	# rays_samples = sample_hemisphere_directions(normal_map_hw3, int(n_samples), min_elevation_deg=5.0)  # (S,H,W,3)
-	rays_samples = sample_sphere_directions(normal_map_hw3, int(n_samples), min_elevation_deg=5.0)  # (S,H,W,3)
+	rays_samples = sample_hemisphere_directions(normal_map_hw3, int(n_samples), min_elevation_deg=5.0)  # (S,H,W,3)
+	# rays_samples = sample_sphere_directions(normal_map_hw3, int(n_samples), min_elevation_deg=5.0)  # (S,H,W,3)
 	rays_d = rays_samples[:, py, px, :]  # (S,3)
 
 	# Trace
@@ -255,7 +255,7 @@ def main():
 
 	# NOTE: --model_path is already defined by ModelParams(parser).
 	# parser.set_defaults(model_path="output/snake/snake-1226_1205_cubemap64")
-	parser.set_defaults(model_path="output/snake/snake-0105_1453_sphere16")
+	parser.set_defaults(model_path="output/snake/snake-0106_2037_edge16")
 
 	parser.add_argument("--checkpoint", type=str, default="chkpnt10000.pth")
 	parser.add_argument(

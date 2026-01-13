@@ -111,13 +111,13 @@ def main() -> None:
 	parser.add_argument(
 		"--input_dir",
 		type=Path,
-		default=Path("data/origin/snake/images"),
+		default=Path("data/blender/bread1/train"),
 		help="Input images directory",
 	)
 	parser.add_argument(
 		"--output_dir",
 		type=Path,
-		default=Path("data/origin/snake/edge"),
+		default=Path("data/blender/bread1/edge"),
 		help="Output directory for binary masks",
 	)
 	parser.add_argument(

@@ -8,9 +8,9 @@ import matplotlib.pyplot as plt
 # input_gt_folder = "/home/disk1/shadow_dataset/INS_Dataset/train/test_mask/shadow_free"
 # output_folder = "/home/disk1/shadow_dataset/INS_Dataset/train/test_mask/shadow_mask"
 
-input_origin_folder = "/home/wsq/ENVS/ref-gaussian/data/origin/scene008/images"
-input_gt_folder = "/home/wsq/ENVS/ref-gaussian/data/origin/scene008_shadowfree/images"
-output_folder = "/home/wsq/ENVS/ref-gaussian/data/origin/scene008/shadow_mask"
+input_origin_folder = "data/blender/bread1/train"
+input_gt_folder = "data/blender/bread1/shadow_free"
+output_folder = "data/blender/bread1/shadow_mask"
 i=0
 step=0
 for origin_filename, gt_filename in zip(sorted(os.listdir(input_origin_folder)), sorted(os.listdir(input_gt_folder))):

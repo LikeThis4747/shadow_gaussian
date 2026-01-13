@@ -61,3 +61,7 @@ python train.py -s data/origin/snake --eval --iterations 40000 --indirect_from_i
 python train.py -s data/origin/snake --eval --iterations 40000 --indirect_from_iter 10000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --start_checkpoint output/snake/snake-1221_2040_epoch40000/chkpnt20000.pth --lambda_shadow 0.1
 
 python train.py -s data/origin/snake --eval --iterations 20000 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.1
+
+ python train.py -s data/origin/snake --eval --iterations 15001 --indirect_from_iter 6000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.1
+
+python train.py -s data/blender/bread1 --eval --iterations 20000 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 2 --lambda_shadow 0.1

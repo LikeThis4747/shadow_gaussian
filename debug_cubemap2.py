@@ -394,6 +394,8 @@ class InteractiveCubemapShadowDebugger:
         opt,
         dataset,
         cubemap_init: np.ndarray,
+        ckpt_path: Optional[Path],
+        ckpt_which: str,
         save_dir: Path,
         prefix: str,
         camera_idx: int,
@@ -405,6 +407,9 @@ class InteractiveCubemapShadowDebugger:
         self.pipe = pipe
         self.opt = opt
         self.dataset = dataset
+
+        self.ckpt_path = Path(ckpt_path) if ckpt_path is not None else None
+        self.ckpt_which = str(ckpt_which)
 
         self.save_dir = Path(save_dir)
         self.save_dir.mkdir(parents=True, exist_ok=True)
@@ -438,6 +443,8 @@ class InteractiveCubemapShadowDebugger:
         self.im_env = None
         self.im_shadow = None
         self.face_bounds: Dict[str, Tuple[int, int, int, int]] = {}
+
+        self.env_canvas_hw: Optional[Tuple[int, int]] = None
 
         self.last_shadow_mask = None
 
@@ -493,10 +500,15 @@ class InteractiveCubemapShadowDebugger:
             sep_color=128,
         )
         self.face_bounds = bounds
+        self.env_canvas_hw = (int(canvas.shape[0]), int(canvas.shape[1]))
         if self.im_env is None:
             self.im_env = self.ax_env.imshow(canvas, cmap="gray", vmin=0, vmax=255, origin="upper")
             self.ax_env.set_title(f"env_shadow_mask cubemap (拖拽选择矩形)  已选 {len(self.selected_rects)} 个")
             self.ax_env.axis("off")
+            # Keep data coords aligned to pixel edges so clamping is stable.
+            h, w = self.env_canvas_hw
+            self.ax_env.set_xlim(-0.5, w - 0.5)
+            self.ax_env.set_ylim(h - 0.5, -0.5)
         else:
             self.im_env.set_data(canvas)
             self.ax_env.set_title(f"env_shadow_mask cubemap (拖拽选择矩形)  已选 {len(self.selected_rects)} 个")
@@ -535,9 +547,40 @@ class InteractiveCubemapShadowDebugger:
         self._clear_selection_patches()
         self._update_env_display()
 
-    def reset_cubemap(self, _event=None):
-        self.cubemap[...] = self.cubemap_orig
+    def load_cubemap(self, _event=None):
+        """Load env_shadow_mask cubemap from checkpoint into GUI.
+
+        This is intended to match debug_cubemap.py behavior for visualization:
+        cubemap = sigmoid(base) in value space.
+        """
+        if self.ckpt_path is None:
+            print("[interactive] 没有 checkpoint 路径，无法加载")
+            return
+        try:
+            import torch
+        except Exception as e:
+            print(f"[interactive] torch import failed: {e}")
+            return
+
+        base, msg = _load_cubemap_from_checkpoint(self.ckpt_path, which=self.ckpt_which)
+        print(f"[interactive] {msg}")
+        if base is None:
+            print("[interactive] 加载失败")
+            return
+
+        cubemap_np = torch.sigmoid(base).detach().float().cpu().numpy()  # (6,R,R,1)
+
+        if cubemap_np.ndim != 4 or cubemap_np.shape[0] != 6 or cubemap_np.shape[-1] != 1:
+            print(f"[interactive] cubemap shape 不支持: {cubemap_np.shape}")
+            return
+
+        # Allow resolution change (R may differ from current).
+        self.R = int(cubemap_np.shape[1])
+        self.cubemap = np.asarray(cubemap_np, dtype=np.float32).copy()
+        self.cubemap_orig = self.cubemap.copy()
+
         self.clear_selections(None)
+        print(f"[interactive] 已从 checkpoint 加载 cubemap, R={self.R}")
 
     def set_all_black(self, _event=None):
         self.cubemap[...] = self.eps
@@ -603,12 +646,45 @@ class InteractiveCubemapShadowDebugger:
     def _setup_env_interaction(self):
         import matplotlib.patches as patches
 
+        def _event_to_data_xy(event) -> Optional[Tuple[float, float]]:
+            """Return (x,y) in ax_env data coordinates.
+
+            Important: event.xdata/ydata becomes None when the cursor is outside axes
+            (e.g. near the bottom buttons). In that case, we convert from display
+            coordinates (event.x/event.y) to data space.
+            """
+            if event is None:
+                return None
+            if getattr(event, "xdata", None) is not None and getattr(event, "ydata", None) is not None:
+                return float(event.xdata), float(event.ydata)
+            if self.ax_env is None:
+                return None
+            if getattr(event, "x", None) is None or getattr(event, "y", None) is None:
+                return None
+            try:
+                x_d, y_d = self.ax_env.transData.inverted().transform((float(event.x), float(event.y)))
+            except Exception:
+                return None
+            return float(x_d), float(y_d)
+
+        def _clamp_to_canvas(x: float, y: float) -> Tuple[float, float]:
+            hw = self.env_canvas_hw
+            if hw is None:
+                return x, y
+            h, w = hw
+            # imshow default pixel edge coords are [-0.5, w-0.5] and [-0.5, h-0.5]
+            x = float(np.clip(x, -0.5, w - 0.5))
+            y = float(np.clip(y, -0.5, h - 0.5))
+            return x, y
+
         def on_press(event):
             if event.inaxes != self.ax_env:
                 return
-            if event.xdata is None or event.ydata is None:
+            xy = _event_to_data_xy(event)
+            if xy is None:
                 return
-            self.start_point = (float(event.xdata), float(event.ydata))
+            x0, y0 = _clamp_to_canvas(*xy)
+            self.start_point = (x0, y0)
             if self.current_rect_patch is not None:
                 try:
                     self.current_rect_patch.remove()
@@ -617,14 +693,15 @@ class InteractiveCubemapShadowDebugger:
             self.current_rect_patch = None
 
         def on_motion(event):
-            if event.inaxes != self.ax_env or self.start_point is None:
+            if self.start_point is None:
                 return
-            if event.xdata is None or event.ydata is None:
+            xy = _event_to_data_xy(event)
+            if xy is None:
                 return
             if event.button != 1:
                 return
             x0, y0 = self.start_point
-            x1, y1 = float(event.xdata), float(event.ydata)
+            x1, y1 = _clamp_to_canvas(*xy)
             x_min, x_max = (min(x0, x1), max(x0, x1))
             y_min, y_max = (min(y0, y1), max(y0, y1))
             w = x_max - x_min
@@ -647,13 +724,14 @@ class InteractiveCubemapShadowDebugger:
             self.fig.canvas.draw_idle()
 
         def on_release(event):
-            if event.inaxes != self.ax_env or self.start_point is None:
+            if self.start_point is None:
                 return
-            if event.xdata is None or event.ydata is None:
+            xy = _event_to_data_xy(event)
+            if xy is None:
                 self.start_point = None
                 return
             x0, y0 = self.start_point
-            x1, y1 = float(event.xdata), float(event.ydata)
+            x1, y1 = _clamp_to_canvas(*xy)
             x_min, x_max = (min(x0, x1), max(x0, x1))
             y_min, y_max = (min(y0, y1), max(y0, y1))
             if (x_max - x_min) > 1.0 and (y_max - y_min) > 1.0:
@@ -719,14 +797,14 @@ class InteractiveCubemapShadowDebugger:
 
         btn_apply = Button(ax_apply, "应用选区")
         btn_clear = Button(ax_clear, "清除选区")
-        btn_reset = Button(ax_reset, "重置 cubemap")
+        btn_reset = Button(ax_reset, "加载 cubemap")
         btn_black = Button(ax_black, "全黑")
         btn_render = Button(ax_render, "渲染 shadow")
         btn_save = Button(ax_save, "保存输出")
 
         btn_apply.on_clicked(self.apply_selections)
         btn_clear.on_clicked(self.clear_selections)
-        btn_reset.on_clicked(self.reset_cubemap)
+        btn_reset.on_clicked(self.load_cubemap)
         btn_black.on_clicked(self.set_all_black)
         btn_render.on_clicked(self.render_now)
         btn_save.on_clicked(self.save_outputs)
@@ -849,7 +927,7 @@ def main():
         pre.add_argument("--no_interactive_shadow", action="store_false", dest="interactive_shadow")
 
     # pre.add_argument("--output_dir", type=str, default="output/snake/snake-1226_1205_cubemap64")
-    pre.add_argument("--output_dir", type=str, default="output/snake/snake-0105_1453_sphere16")
+    pre.add_argument("--output_dir", type=str, default="output/snake/snake-0106_2037_edge16")
 
     pre_args, _unknown = pre.parse_known_args()
 
@@ -885,7 +963,7 @@ def main():
 
         parser.add_argument("--output_dir", type=str, default=str(getattr(pre_args, "output_dir", "")), help="Alias of --model_path")
 
-        parser.add_argument("--checkpoint", type=str, default="chkpnt10000.pth")
+        parser.add_argument("--checkpoint", type=str, default="chkpnt20000.pth")
         parser.add_argument(
             "--which",
             type=str,
@@ -1078,6 +1156,8 @@ def main():
             opt=opt,
             dataset=dataset,
             cubemap_init=cubemap_init,
+            ckpt_path=ckpt_path,
+            ckpt_which=str(getattr(args, "which", "env_shadow_mask")),
             save_dir=save_dir,
             prefix=prefix,
             camera_idx=int(getattr(args, "camera_idx", 0)),
@@ -1089,8 +1169,8 @@ def main():
 
     # Non-interactive mode: keep original visualization tool behavior.
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output_dir", type=str, default="output/snake/snake-1226_1205_cubemap64")
-    parser.add_argument("--checkpoint", type=str, default="chkpnt10000.pth")
+    parser.add_argument("--output_dir", type=str, default="output/snake/snake-0106_2037_edge16")
+    parser.add_argument("--checkpoint", type=str, default="chkpnt20000.pth")
     parser.add_argument(
         "--which",
         type=str,

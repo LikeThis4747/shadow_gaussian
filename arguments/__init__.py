@@ -71,7 +71,7 @@ class ModelParams(ParamGroup):
         self.envmap_max_roughness = 0.5
         self.envmap_min_roughness = 0.08
         # EnvShadowMask Settings
-        self.env_shadow_mask_res = 64
+        self.env_shadow_mask_res = 16
         self.relight = False
 
         super().__init__(parser, "Loading Parameters", sentinel)

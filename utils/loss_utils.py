@@ -153,63 +153,63 @@ def calculate_loss(viewpoint_camera, pc, render_pkg, opt, iteration):
         tb_dict["loss_shadow"] = 0.0
 
     # Regularize env_shadow_mask towards 0 (optional)
-    # lambda_env_shadow_mask0 = float(getattr(opt, "lambda_env_shadow_mask0", 0.0))
-    # shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
-    # if (
-    #     shadow_renderer_enabled
-    #     and lambda_env_shadow_mask0 > 0.0
-    #     and getattr(pc, "env_shadow_mask", None) is not None
-    # ):
-    #     # Regularize the *actual* shadow env values towards 0 (dark prior).
-    #     # Note: base is logit space; sigmoid(base)=0.5 when base=0.
-    #     loss_env_shadow_mask0 = torch.sigmoid(pc.env_shadow_mask.base).mean()
-    #     loss = loss + lambda_env_shadow_mask0 * loss_env_shadow_mask0
-    #     tb_dict["loss_env_shadow_mask0"] = loss_env_shadow_mask0.item()
-    # else:
-    #     tb_dict["loss_env_shadow_mask0"] = 0.0
+    lambda_env_shadow_mask0 = float(getattr(opt, "lambda_env_shadow_mask0", 0.0))
+    shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
+    if (
+        shadow_renderer_enabled
+        and lambda_env_shadow_mask0 > 0.0
+        and getattr(pc, "env_shadow_mask", None) is not None
+    ):
+        # Regularize the *actual* shadow env values towards 0 (dark prior).
+        # Note: base is logit space; sigmoid(base)=0.5 when base=0.
+        loss_env_shadow_mask0 = torch.sigmoid(pc.env_shadow_mask.base).mean()
+        loss = loss + lambda_env_shadow_mask0 * loss_env_shadow_mask0
+        tb_dict["loss_env_shadow_mask0"] = loss_env_shadow_mask0.item()
+    else:
+        tb_dict["loss_env_shadow_mask0"] = 0.0
 
     # Regularize env_shadow_mask with Cauchy loss
     # Regularize env_shadow_mask with Cauchy loss (cubemap version)
-    lambda_env_shadow_reg = float(getattr(opt, "lambda_env_shadow_mask0", 0.0))
-    shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
+    # lambda_env_shadow_reg = float(getattr(opt, "lambda_env_shadow_mask0", 0.0))
+    # shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
 
-    if (
-        shadow_renderer_enabled
-        and lambda_env_shadow_reg > 0.0
-        and getattr(pc, "env_shadow_mask", None) is not None
-    ):
-        # ---------------------------------------------------------
-        # Lshadow: (6, R, R, 1), values in (0,1)
-        # ---------------------------------------------------------
-        Lshadow = torch.sigmoid(pc.env_shadow_mask.base)
+    # if (
+    #     shadow_renderer_enabled
+    #     and lambda_env_shadow_reg > 0.0
+    #     and getattr(pc, "env_shadow_mask", None) is not None
+    # ):
+    #     # ---------------------------------------------------------
+    #     # Lshadow: (6, R, R, 1), values in (0,1)
+    #     # ---------------------------------------------------------
+    #     Lshadow = torch.sigmoid(pc.env_shadow_mask.base)
 
-        _, R, _, _ = Lshadow.shape
-        device = Lshadow.device
+    #     _, R, _, _ = Lshadow.shape
+    #     device = Lshadow.device
 
-        # ---------------------------------------------------------
-        # Cubemap solid angle ΔΩ
-        # ΔΩ(u,v) ∝ 1 / (1 + u^2 + v^2)^(3/2)
-        # ---------------------------------------------------------
-        t = torch.linspace(-1.0, 1.0, R, device=device)
-        u, v = torch.meshgrid(t, t, indexing="ij")  # (R, R)
+    #     # ---------------------------------------------------------
+    #     # Cubemap solid angle ΔΩ
+    #     # ΔΩ(u,v) ∝ 1 / (1 + u^2 + v^2)^(3/2)
+    #     # ---------------------------------------------------------
+    #     t = torch.linspace(-1.0, 1.0, R, device=device)
+    #     u, v = torch.meshgrid(t, t, indexing="ij")  # (R, R)
 
-        delta_omega = 1.0 / (1.0 + u**2 + v**2).pow(1.5)  # (R, R)
-        delta_omega = delta_omega / delta_omega.mean()   # normalize (recommended)
+    #     delta_omega = 1.0 / (1.0 + u**2 + v**2).pow(1.5)  # (R, R)
+    #     delta_omega = delta_omega / delta_omega.mean()   # normalize (recommended)
 
-        # reshape for broadcasting: (1, R, R, 1)
-        delta_omega = delta_omega[None, :, :, None]
+    #     # reshape for broadcasting: (1, R, R, 1)
+    #     delta_omega = delta_omega[None, :, :, None]
 
-        # ---------------------------------------------------------
-        # Cauchy loss in log space (paper Eq. 11)
-        # ---------------------------------------------------------
-        loss_env_shadow_reg = (
-            torch.log1p(2.0 * Lshadow).pow(2) * delta_omega
-        ).mean()
+    #     # ---------------------------------------------------------
+    #     # Cauchy loss in log space (paper Eq. 11)
+    #     # ---------------------------------------------------------
+    #     loss_env_shadow_reg = (
+    #         torch.log1p(2.0 * Lshadow).pow(2) * delta_omega
+    #     ).mean()
 
-        loss = loss + lambda_env_shadow_reg * loss_env_shadow_reg
-        tb_dict["loss_env_shadow_reg"] = loss_env_shadow_reg.item()
-    else:
-        tb_dict["loss_env_shadow_reg"] = 0.0
+    #     loss = loss + lambda_env_shadow_reg * loss_env_shadow_reg
+    #     tb_dict["loss_env_shadow_reg"] = loss_env_shadow_reg.item()
+    # else:
+    #     tb_dict["loss_env_shadow_reg"] = 0.0
 
     
     tb_dict["loss"] = loss.item()
