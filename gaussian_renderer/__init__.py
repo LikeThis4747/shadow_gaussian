@@ -356,7 +356,8 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
     shadow_mask = None
     if shadow_renderer_enabled and (pc.ray_tracer is not None):
         n_samples_shadow = int(getattr(opt, "n_samples_shadow", 128))
-        shadow_env = pc.get_env_shadow_mask if getattr(pc, "env_shadow_mask", None) is not None else _envmap
+        # shadow_env = pc.get_env_shadow_mask if getattr(pc, "env_shadow_mask", None) is not None else _envmap
+        shadow_env = _envmap
         shadow_mask = ShadowRenderer.get_single_camera_shadow(
             pc=pc,
             env_map=shadow_env,
