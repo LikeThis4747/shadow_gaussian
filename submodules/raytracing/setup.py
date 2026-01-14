@@ -81,16 +81,14 @@ def find_eigen(min_ver=(3, 3, 0)):
     return eigen_path
 
 nvcc_flags = [
-    '-O3', '-std=c++17',
-    # ensure host compiler uses GNU C++17 (nvcc passes this to the host compiler)
-    '-Xcompiler', '-std=gnu++17',
+    '-O3', '-std=c++14',
     "--expt-extended-lambda",
 	"--expt-relaxed-constexpr",
     '-U__CUDA_NO_HALF_OPERATORS__', '-U__CUDA_NO_HALF_CONVERSIONS__', '-U__CUDA_NO_HALF2_OPERATORS__',
 ]
 
 if os.name == "posix":
-    c_flags = ['-O3', '-std=gnu++17']
+    c_flags = ['-O3', '-std=c++14']
 elif os.name == "nt":
     c_flags = ['/O2', '/std:c++17']
 
@@ -117,32 +115,6 @@ pip install . # ditto but better (e.g., dependency & metadata handling)
 python setup.py develop # build extensions and install (symbolic) to PATH.
 pip install -e . # ditto but better (e.g., dependency & metadata handling)
 '''
-# locate eigen: support EIGEN_DIR env var and a few fallback locations
-eigen_dir = find_eigen()
-if eigen_dir is None:
-    env_e = os.environ.get('EIGEN_DIR')
-    if env_e and os.path.exists(os.path.join(env_e, 'Eigen', 'src', 'Core', 'util', 'Macros.h')):
-        eigen_dir = env_e
-    else:
-        candidates = [
-            os.path.join(_src_path, 'eigen-3.3.7'),
-            os.path.join(_src_path, '..', 'eigen-3.3.7'),
-            '/usr/include/eigen3',
-            '/usr/local/include/eigen3',
-        ]
-        for p in candidates:
-            if os.path.exists(os.path.join(p, 'Eigen', 'src', 'Core', 'util', 'Macros.h')):
-                eigen_dir = p
-                print('Found Eigen at', p)
-                break
-
-if eigen_dir is None:
-    raise RuntimeError("Eigen not found. Install the system package 'libeigen3-dev' (Debian/Ubuntu) or set EIGEN_DIR to the Eigen include directory (e.g. /usr/include/eigen3)")
-# normalize to absolute paths and print for debugging
-eigen_dir = os.path.abspath(eigen_dir)
-inc_project = os.path.abspath(os.path.join(_src_path, 'include'))
-print('Using include_dirs:', [inc_project, eigen_dir])
-
 setup(
     name='raytracing', # package name, import this to use python API
     version='0.1.0',
@@ -160,7 +132,7 @@ setup(
             ]],
             include_dirs=[
                 os.path.join(_src_path, 'include'),
-                eigen_dir,
+                find_eigen(),
             ],
             extra_compile_args={
                 'cxx': c_flags,
