@@ -1,0 +1,1554 @@
+ProxyChains-3.1 (http://proxychains.sf.net)
+Using pip 25.3 from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/pip (python 3.10)
+Processing ./submodules/raytracing
+  Preparing metadata (pyproject.toml): started
+  Running command Preparing metadata (pyproject.toml)
+  |DNS-request| gitlab.com
+  |S-chain|-<>-127.0.0.1:7897-<><>-4.2.2.2:53-<><>-OK
+  |DNS-response| gitlab.com is 172.65.251.78
+  |S-chain|-<>-127.0.0.1:7897-<><>-172.65.251.78:443-<><>-OK
+  Failed to parse macros file /usr/include/eigen3/Eigen/src/Core/util/Macros.h
+  Couldn't find Eigen locally, downloading...
+  Found eigen at eigen-3.3.7
+  Using include_dirs: ['/home/wsq/ENVS/ref-gaussian/submodules/raytracing/include', '/home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7']
+  running dist_info
+  creating /tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info
+  writing /tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info/PKG-INFO
+  writing dependency_links to /tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info/dependency_links.txt
+  writing requirements to /tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info/requires.txt
+  writing top-level names to /tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info/top_level.txt
+  writing manifest file '/tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info/SOURCES.txt'
+  reading manifest file '/tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info/SOURCES.txt'
+  adding license file 'LICENSE'
+  adding license file 'LICENSE_NVIDIA'
+  writing manifest file '/tmp/pip-modern-metadata-mnxsf1h5/raytracing.egg-info/SOURCES.txt'
+  creating '/tmp/pip-modern-metadata-mnxsf1h5/raytracing-0.1.0.dist-info'
+  Preparing metadata (pyproject.toml): finished with status 'done'
+|DNS-request| pypi.org 
+|S-chain|-<>-127.0.0.1:7897-<><>-4.2.2.2:53-<><>-OK
+|DNS-response| pypi.org is 151.101.128.223
+|S-chain|-<>-127.0.0.1:7897-<><>-151.101.128.223:443-<><>-OK
+Collecting ninja (from raytracing==0.1.0)
+  Obtaining dependency information for ninja from https://files.pythonhosted.org/packages/ed/de/0e6edf44d6a04dabd0318a519125ed0415ce437ad5a1ec9b9be03d9048cf/ninja-1.13.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata
+  Using cached ninja-1.13.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (5.1 kB)
+Collecting trimesh (from raytracing==0.1.0)
+  Obtaining dependency information for trimesh from https://files.pythonhosted.org/packages/ec/81/951a108396aa850a096be95cd9ccd38ef9f33ae35b40b512be975e2c994d/trimesh-4.10.0-py3-none-any.whl.metadata
+  Using cached trimesh-4.10.0-py3-none-any.whl.metadata (13 kB)
+Collecting opencv-python (from raytracing==0.1.0)
+  Obtaining dependency information for opencv-python from https://files.pythonhosted.org/packages/68/1f/795e7f4aa2eacc59afa4fb61a2e35e510d06414dd5a802b51a012d691b37/opencv_python-4.12.0.88-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata
+  Using cached opencv_python-4.12.0.88-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (19 kB)
+Requirement already satisfied: torch in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from raytracing==0.1.0) (2.9.1+cu128)
+Requirement already satisfied: numpy in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from raytracing==0.1.0) (2.1.2)
+Collecting tqdm (from raytracing==0.1.0)
+  Obtaining dependency information for tqdm from https://files.pythonhosted.org/packages/d0/30/dc54f88dd4a2b5dc8a0279bdd7270e735851848b762aeb1c1184ed1f6b14/tqdm-4.67.1-py3-none-any.whl.metadata
+  Using cached tqdm-4.67.1-py3-none-any.whl.metadata (57 kB)
+Collecting matplotlib (from raytracing==0.1.0)
+  Obtaining dependency information for matplotlib from https://files.pythonhosted.org/packages/e2/3c/5692a2d9a5ba848fda3f48d2b607037df96460b941a59ef236404b39776b/matplotlib-3.10.7-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata
+  Using cached matplotlib-3.10.7-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (11 kB)
+Collecting dearpygui (from raytracing==0.1.0)
+  Obtaining dependency information for dearpygui from https://files.pythonhosted.org/packages/96/48/245cb4b280d8b146dfb0cfe57a93cbd52ff5fea1ae634b676c46281d1596/dearpygui-2.1.1-cp310-cp310-manylinux1_x86_64.whl.metadata
+  Using cached dearpygui-2.1.1-cp310-cp310-manylinux1_x86_64.whl.metadata (13 kB)
+  Link requires a different Python (3.10.19 not in: '>=3.11'): https://files.pythonhosted.org/packages/58/01/1253e6698a07380cd31a736d248a3f2a50a7c88779a1813da27503cadc2a/contourpy-1.3.3.tar.gz (from https://pypi.org/simple/contourpy/) (requires-python:>=3.11)
+Collecting contourpy>=1.0.1 (from matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for contourpy>=1.0.1 from https://files.pythonhosted.org/packages/32/5c/1ee32d1c7956923202f00cf8d2a14a62ed7517bdc0ee1e55301227fc273c/contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata
+  Using cached contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (5.5 kB)
+Collecting cycler>=0.10 (from matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for cycler>=0.10 from https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb316b96de511b418c53d245aae6/cycler-0.12.1-py3-none-any.whl.metadata
+  Using cached cycler-0.12.1-py3-none-any.whl.metadata (3.8 kB)
+Collecting fonttools>=4.22.0 (from matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for fonttools>=4.22.0 from https://files.pythonhosted.org/packages/ce/20/9b2b4051b6ec6689480787d506b5003f72648f50972a92d04527a456192c/fonttools-4.60.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata
+  Using cached fonttools-4.60.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (112 kB)
+Collecting kiwisolver>=1.3.1 (from matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for kiwisolver>=1.3.1 from https://files.pythonhosted.org/packages/d4/42/0f333164e6307a0687d1eb9ad256215aae2f4bd5d28f4653d6cd319a3ba3/kiwisolver-1.4.9-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl.metadata
+  Using cached kiwisolver-1.4.9-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl.metadata (6.3 kB)
+Collecting packaging>=20.0 (from matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for packaging>=20.0 from https://files.pythonhosted.org/packages/20/12/38679034af332785aac8774540895e234f4d07f7545804097de4b666afd8/packaging-25.0-py3-none-any.whl.metadata
+  Using cached packaging-25.0-py3-none-any.whl.metadata (3.3 kB)
+Requirement already satisfied: pillow>=8 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from matplotlib->raytracing==0.1.0) (11.3.0)
+Collecting pyparsing>=3 (from matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for pyparsing>=3 from https://files.pythonhosted.org/packages/10/5e/1aa9a93198c6b64513c9d7752de7422c06402de6600a8767da1524f9570b/pyparsing-3.2.5-py3-none-any.whl.metadata
+  Using cached pyparsing-3.2.5-py3-none-any.whl.metadata (5.0 kB)
+Collecting python-dateutil>=2.7 (from matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for python-dateutil>=2.7 from https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata
+  Using cached python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata (8.4 kB)
+Collecting six>=1.5 (from python-dateutil>=2.7->matplotlib->raytracing==0.1.0)
+  Obtaining dependency information for six>=1.5 from https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl.metadata
+  Using cached six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+Requirement already satisfied: filelock in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (3.19.1)
+Requirement already satisfied: typing-extensions>=4.10.0 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (4.15.0)
+Requirement already satisfied: sympy>=1.13.3 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (1.14.0)
+Requirement already satisfied: networkx>=2.5.1 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (3.3)
+Requirement already satisfied: jinja2 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (3.1.6)
+Requirement already satisfied: fsspec>=0.8.5 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (2025.9.0)
+Requirement already satisfied: nvidia-cuda-nvrtc-cu12==12.8.93 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (12.8.93)
+Requirement already satisfied: nvidia-cuda-runtime-cu12==12.8.90 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (12.8.90)
+Requirement already satisfied: nvidia-cuda-cupti-cu12==12.8.90 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (12.8.90)
+Requirement already satisfied: nvidia-cudnn-cu12==9.10.2.21 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (9.10.2.21)
+Requirement already satisfied: nvidia-cublas-cu12==12.8.4.1 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (12.8.4.1)
+Requirement already satisfied: nvidia-cufft-cu12==11.3.3.83 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (11.3.3.83)
+Requirement already satisfied: nvidia-curand-cu12==10.3.9.90 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (10.3.9.90)
+Requirement already satisfied: nvidia-cusolver-cu12==11.7.3.90 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (11.7.3.90)
+Requirement already satisfied: nvidia-cusparse-cu12==12.5.8.93 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (12.5.8.93)
+Requirement already satisfied: nvidia-cusparselt-cu12==0.7.1 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (0.7.1)
+Requirement already satisfied: nvidia-nccl-cu12==2.27.5 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (2.27.5)
+Requirement already satisfied: nvidia-nvshmem-cu12==3.3.20 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (3.3.20)
+Requirement already satisfied: nvidia-nvtx-cu12==12.8.90 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (12.8.90)
+Requirement already satisfied: nvidia-nvjitlink-cu12==12.8.93 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (12.8.93)
+Requirement already satisfied: nvidia-cufile-cu12==1.13.1.3 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (1.13.1.3)
+Requirement already satisfied: triton==3.5.1 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from torch->raytracing==0.1.0) (3.5.1)
+Requirement already satisfied: mpmath<1.4,>=1.1.0 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from sympy>=1.13.3->torch->raytracing==0.1.0) (1.3.0)
+Requirement already satisfied: MarkupSafe>=2.0 in /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages (from jinja2->torch->raytracing==0.1.0) (2.1.5)
+Using cached dearpygui-2.1.1-cp310-cp310-manylinux1_x86_64.whl (2.6 MB)
+Using cached matplotlib-3.10.7-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (8.7 MB)
+Using cached contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (325 kB)
+Using cached cycler-0.12.1-py3-none-any.whl (8.3 kB)
+Using cached fonttools-4.60.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.8 MB)
+Using cached kiwisolver-1.4.9-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl (1.6 MB)
+Using cached packaging-25.0-py3-none-any.whl (66 kB)
+Using cached pyparsing-3.2.5-py3-none-any.whl (113 kB)
+Using cached python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+Using cached six-1.17.0-py2.py3-none-any.whl (11 kB)
+Using cached ninja-1.13.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (180 kB)
+Using cached opencv_python-4.12.0.88-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (67.0 MB)
+Using cached tqdm-4.67.1-py3-none-any.whl (78 kB)
+Using cached trimesh-4.10.0-py3-none-any.whl (736 kB)
+Building wheels for collected packages: raytracing
+  Building wheel for raytracing (pyproject.toml): started
+  Running command Building wheel for raytracing (pyproject.toml)
+  |DNS-request| gitlab.com
+  |S-chain|-<>-127.0.0.1:7897-<><>-4.2.2.2:53-<><>-OK
+  |DNS-response| gitlab.com is 172.65.251.78
+  |S-chain|-<>-127.0.0.1:7897-<><>-172.65.251.78:443-<><>-OK
+  Failed to parse macros file /usr/include/eigen3/Eigen/src/Core/util/Macros.h
+  Couldn't find Eigen locally, downloading...
+  Found eigen at eigen-3.3.7
+  Using include_dirs: ['/home/wsq/ENVS/ref-gaussian/submodules/raytracing/include', '/home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7']
+  running bdist_wheel
+  running build
+  running build_ext
+  W1125 17:00:20.694000 39276 site-packages/torch/utils/cpp_extension.py:531] There are no g++ version bounds defined for CUDA version 12.8
+  building '_raytracing' extension
+  [1/3] /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.o.d -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/include -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7 -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -I/usr/local/cuda/include -I/home/wsq/anaconda3/envs/ref/include/python3.10 -c -c /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.cu -o /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.o -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -O3 -std=c++14 --expt-extended-lambda --expt-relaxed-constexpr -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_HALF2_OPERATORS__ -DTORCH_API_INCLUDE_EXTENSION_H -DTORCH_EXTENSION_NAME=_raytracing -gencode=arch=compute_120,code=compute_120 -gencode=arch=compute_120,code=sm_120
+  FAILED: [code=1] /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.o
+  /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.o.d -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/include -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7 -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -I/usr/local/cuda/include -I/home/wsq/anaconda3/envs/ref/include/python3.10 -c -c /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.cu -o /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.o -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -O3 -std=c++14 --expt-extended-lambda --expt-relaxed-constexpr -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_HALF2_OPERATORS__ -DTORCH_API_INCLUDE_EXTENSION_H -DTORCH_EXTENSION_NAME=_raytracing -gencode=arch=compute_120,code=compute_120 -gencode=arch=compute_120,code=sm_120
+  /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.cu:1:9: warning: #pragma once in main file
+      1 | #pragma once
+        |         ^~~~
+  In file included from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7/Eigen/Core:257,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7/Eigen/Dense:1,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/raytracer.h:3,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.cu:3:
+  /usr/local/cuda/include/host_defines.h:54:2: warning: #warning "host_defines.h is an internal header file and must not be used directly.  This file will be removed in a future CUDA release.  Please use cuda_runtime_api.h or cuda_runtime.h instead." [-Wcpp]
+     54 | #warning "host_defines.h is an internal header file and must not be used directly.  This file will be removed in a future CUDA release.  Please use cuda_runtime_api.h or cuda_runtime.h instead."
+        |  ^~~~~~~
+  In file included from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/c10/util/CallOnce.h:4,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/ATen/Context.h:25,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/ATen/cuda/CUDAContext.h:6,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/raytracer.h:4,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.cu:3:
+  /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/c10/util/C++17.h:24:2: error: #error You need C++17 to compile PyTorch
+     24 | #error You need C++17 to compile PyTorch
+        |  ^~~~~
+  In file included from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/torch.h:3,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/raytracer.h:5,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.cu:3:
+  /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/all.h:4:2: error: #error C++17 or later compatible compiler is required to use PyTorch.
+      4 | #error C++17 or later compatible compiler is required to use PyTorch.
+        |  ^~~~~
+  In file included from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/types.h:3,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/data/dataloader_options.h:4,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/data/dataloader/base.h:3,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/data/dataloader/stateful.h:4,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/data/dataloader.h:3,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/data.h:3,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/all.h:9,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include/torch/torch.h:3,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/raytracer.h:5,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/raytracer.cu:3:
+  /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/ATen/ATen.h:4:2: error: #error C++17 or later compatible compiler is required to use ATen.
+      4 | #error C++17 or later compatible compiler is required to use ATen.
+        |  ^~~~~
+  [2/3] /usr/local/cuda/bin/nvcc --generate-dependencies-with-compile --dependency-output /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bvh.o.d -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/include -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7 -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -I/usr/local/cuda/include -I/home/wsq/anaconda3/envs/ref/include/python3.10 -c -c /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bvh.cu -o /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bvh.o -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -O3 -std=c++14 --expt-extended-lambda --expt-relaxed-constexpr -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_HALF2_OPERATORS__ -DTORCH_API_INCLUDE_EXTENSION_H -DTORCH_EXTENSION_NAME=_raytracing -gencode=arch=compute_120,code=compute_120 -gencode=arch=compute_120,code=sm_120
+  In file included from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7/Eigen/Core:257,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7/Eigen/Dense:1,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/common.h:14,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bvh.cu:2:
+  /usr/local/cuda/include/host_defines.h:54:2: warning: #warning "host_defines.h is an internal header file and must not be used directly.  This file will be removed in a future CUDA release.  Please use cuda_runtime_api.h or cuda_runtime.h instead." [-Wcpp]
+     54 | #warning "host_defines.h is an internal header file and must not be used directly.  This file will be removed in a future CUDA release.  Please use cuda_runtime_api.h or cuda_runtime.h instead."
+        |  ^~~~~~~
+  In file included from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7/Eigen/Core:257,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7/Eigen/Dense:1,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/common.h:14,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bvh.cu:2:
+  /usr/local/cuda/include/host_defines.h:54:2: warning: #warning "host_defines.h is an internal header file and must not be used directly.  This file will be removed in a future CUDA release.  Please use cuda_runtime_api.h or cuda_runtime.h instead." [-Wcpp]
+     54 | #warning "host_defines.h is an internal header file and must not be used directly.  This file will be removed in a future CUDA release.  Please use cuda_runtime_api.h or cuda_runtime.h instead."
+        |  ^~~~~~~
+  /home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7/Eigen/src/Core/BooleanRedux.h(114): warning #20014-D: calling a __host__ function from a __host__ __device__ function is not allowed
+        return internal::any_unroller<Evaluator, unroll ? int(SizeAtCompileTime) : Dynamic>::run(evaluator);
+                                                                                                ^
+            detected during instantiation of "__nv_bool Eigen::DenseBase<Derived>::any() const [with Derived=Eigen::CwiseBinaryOp<Eigen::internal::scalar_cmp_op<float, float, Eigen::internal::cmp_LT>, const Eigen::ArrayWrapper<const Eigen::Matrix<float, 3, 1, 0, 3, 1>>, const Eigen::ArrayWrapper<const Eigen::Matrix<float, 3, 1, 0, 3, 1>>>]" at line 201 of /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/bounding_box.cuh
+
+  Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+  /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bvh.cu(37): warning #177-D: variable "raytracing::MAX_DIST_SQ" was declared but never referenced
+    constexpr float MAX_DIST_SQ = MAX_DIST*MAX_DIST;
+                    ^
+
+  [3/3] c++ -MMD -MF /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bindings.o.d -pthread -B /home/wsq/anaconda3/envs/ref/compiler_compat -Wno-unused-result -Wsign-compare -DNDEBUG -fwrapv -O2 -Wall -fPIC -O2 -isystem /home/wsq/anaconda3/envs/ref/include -fPIC -O2 -isystem /home/wsq/anaconda3/envs/ref/include -fPIC -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/include -I/home/wsq/ENVS/ref-gaussian/submodules/raytracing/eigen-3.3.7 -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include -I/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -I/usr/local/cuda/include -I/home/wsq/anaconda3/envs/ref/include/python3.10 -c -c /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bindings.cpp -o /home/wsq/ENVS/ref-gaussian/submodules/raytracing/build/temp.linux-x86_64-cpython-310/home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bindings.o -O3 -std=gnu++17 -DTORCH_API_INCLUDE_EXTENSION_H -DTORCH_EXTENSION_NAME=_raytracing
+  In file included from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/ATen/cuda/CUDAContextLight.h:8,
+                   from /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/include/ATen/cuda/CUDAContext.h:3,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/include/raytracing/raytracer.h:4,
+                   from /home/wsq/ENVS/ref-gaussian/submodules/raytracing/src/bindings.cpp:7:
+  /usr/local/cuda/include/cusparse.h:434:46: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    434 | cusparseCreateCsric02Info(csric02Info_t* info);
+        |                                              ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:438:46: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    438 | cusparseDestroyCsric02Info(csric02Info_t info);
+        |                                              ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:442:46: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    442 | cusparseCreateBsric02Info(bsric02Info_t* info);
+        |                                              ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:446:46: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    446 | cusparseDestroyBsric02Info(bsric02Info_t info);
+        |                                              ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:450:48: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    450 | cusparseCreateCsrilu02Info(csrilu02Info_t* info);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:454:48: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    454 | cusparseDestroyCsrilu02Info(csrilu02Info_t info);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:458:48: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    458 | cusparseCreateBsrilu02Info(bsrilu02Info_t* info);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:462:48: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    462 | cusparseDestroyBsrilu02Info(bsrilu02Info_t info);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:466:44: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    466 | cusparseCreateBsrsv2Info(bsrsv2Info_t* info);
+        |                                            ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:470:44: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    470 | cusparseDestroyBsrsv2Info(bsrsv2Info_t info);
+        |                                            ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:474:44: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    474 | cusparseCreateBsrsm2Info(bsrsm2Info_t* info);
+        |                                            ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:478:44: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    478 | cusparseDestroyBsrsm2Info(bsrsm2Info_t info);
+        |                                            ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:482:48: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    482 | cusparseCreateCsru2csrInfo(csru2csrInfo_t* info);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:486:48: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    486 | cusparseDestroyCsru2csrInfo(csru2csrInfo_t info);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:490:50: warning: ‘cusparseColorInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    490 | cusparseCreateColorInfo(cusparseColorInfo_t* info);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:250:27: note: declared here
+    250 | struct cusparseColorInfo* cusparseColorInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                           ^~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:494:50: warning: ‘cusparseColorInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    494 | cusparseDestroyColorInfo(cusparseColorInfo_t info);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:250:27: note: declared here
+    250 | struct cusparseColorInfo* cusparseColorInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                           ^~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:498:42: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    498 | cusparseCreatePruneInfo(pruneInfo_t* info);
+        |                                          ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:502:42: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    502 | cusparseDestroyPruneInfo(pruneInfo_t info);
+        |                                          ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:768:52: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    768 |                           int*             position);
+        |                                                    ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:783:71: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    783 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:798:71: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    798 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:813:71: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    813 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:828:71: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    828 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:843:67: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    843 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:858:67: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    858 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:873:67: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    873 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:888:67: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    888 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:904:58: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    904 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:904:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    904 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:920:58: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    920 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:920:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    920 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:936:58: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    936 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:936:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    936 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:952:58: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    952 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:952:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    952 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:971:55: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    971 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:971:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    971 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:990:55: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    990 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:990:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+    990 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1009:55: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1009 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1009:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1009 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1028:55: warning: ‘bsrsv2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1028 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:222:20: note: declared here
+    222 | struct bsrsv2Info* bsrsv2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1028:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1028 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1126:52: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1126 |                           int*             position);
+        |                                                    ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1143:71: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1143 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1160:71: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1160 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1177:71: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1177 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1194:71: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1194 |                            int*                     pBufferSizeInBytes);
+        |                                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1211:67: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1211 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1228:67: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1228 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1245:67: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1245 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1262:67: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1262 |                               size_t*                  pBufferSize);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1280:58: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1280 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1280:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1280 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1298:58: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1298 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1298:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1298 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1316:58: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1316 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1316:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1316 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1334:58: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1334 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1334:58: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1334 |                          void*                    pBuffer);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1357:55: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1357 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1357:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1357 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1380:55: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1380 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1380:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1380 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1403:55: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1403 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1403:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1403 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1426:55: warning: ‘bsrsm2Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1426 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:226:20: note: declared here
+    226 | struct bsrsm2Info* bsrsm2Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                    ^~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1426:55: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1426 |                       void*                    pBuffer);
+        |                                                       ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1438:58: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1438 |                                float*           boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1446:58: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1446 |                                double*          boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1454:58: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1454 |                                cuComplex*       boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1462:58: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1462 |                                cuDoubleComplex* boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1468:54: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1468 |                             int*             position);
+        |                                                      ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1480:73: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1480 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1492:73: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1492 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1504:73: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1504 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1516:73: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1516 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1528:69: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1528 |                                 size_t*                  pBufferSize);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1540:69: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1540 |                                 size_t*                  pBufferSize);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1552:69: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1552 |                                 size_t*                  pBufferSize);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1564:69: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1564 |                                 size_t*                  pBufferSize);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1577:60: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1577 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1577:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1577 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1590:60: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1590 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1590:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1590 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1603:60: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1603 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1603:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1603 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1616:60: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1616 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1616:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1616 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1629:48: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1629 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1629:48: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1629 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1642:48: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1642 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1642:48: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1642 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1655:48: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1655 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1655:48: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1655 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1668:48: warning: ‘csrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1668 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:238:22: note: declared here
+    238 | struct csrilu02Info* csrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1668:48: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1668 |                   void*                 pBuffer);
+        |                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1676:58: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1676 |                                float*           boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1684:58: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1684 |                                double*          boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1692:58: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1692 |                                cuComplex*       boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1700:58: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1700 |                                cuDoubleComplex* boost_val);
+        |                                                          ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1706:54: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1706 |                             int*             position);
+        |                                                      ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1720:73: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1720 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1734:73: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1734 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1748:73: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1748 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1762:73: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1762 |                              int*                     pBufferSizeInBytes);
+        |                                                                         ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1776:69: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1776 |                                 size_t*                  pBufferSize);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1790:69: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1790 |                                 size_t*                  pBufferSize);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1804:69: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1804 |                                 size_t*                  pBufferSize);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1818:68: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1818 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1833:60: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1833 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1833:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1833 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1848:60: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1848 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1848:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1848 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1863:60: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1863 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1863:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1863 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1878:60: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1878 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1878:60: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1878 |                            void*                    pBuffer);
+        |                                                            ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1893:51: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1893 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1893:51: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1893 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1908:51: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1908 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1908:51: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1908 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1923:51: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1923 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1923:51: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1923 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1938:51: warning: ‘bsrilu02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1938 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:242:22: note: declared here
+    242 | struct bsrilu02Info* bsrilu02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1938:51: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1938 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1944:53: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1944 |                            int*             position);
+        |                                                     ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1956:72: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1956 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1968:72: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1968 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1980:72: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1980 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:1992:72: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   1992 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2004:68: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2004 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2016:68: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2016 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2028:68: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2028 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2040:68: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2040 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2053:59: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2053 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2053:59: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2053 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2066:59: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2066 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2066:59: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2066 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2079:59: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2079 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2079:59: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2079 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2092:59: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2092 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2092:59: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2092 |                           void*                    pBuffer);
+        |                                                           ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2105:50: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2105 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2105:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2105 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2118:50: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2118 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2118:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2118 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2131:50: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2131 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2131:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2131 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2144:50: warning: ‘csric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2144 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:230:21: note: declared here
+    230 | struct csric02Info* csric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2144:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2144 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2150:53: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2150 |                            int*             position);
+        |                                                     ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2164:72: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2164 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2178:72: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2178 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2192:72: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2192 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2206:72: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2206 |                             int*                     pBufferSizeInBytes);
+        |                                                                        ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2220:68: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2220 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2234:68: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2234 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2248:68: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2248 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2262:68: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2262 |                                size_t*                  pBufferSize);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2277:64: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2277 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2277:64: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2277 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2292:64: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2292 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2292:64: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2292 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2307:64: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2307 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2307:64: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2307 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2322:64: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2322 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2322:64: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2322 |                           void*                    pInputBuffer);
+        |                                                                ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2337:50: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2337 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2337:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2337 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2352:50: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2352 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2352:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2352 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2368:50: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2368 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2368:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2368 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2383:50: warning: ‘bsric02Info_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2383 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:234:21: note: declared here
+    234 | struct bsric02Info* bsric02Info_t CUSPARSE_DEPRECATED_TYPE;
+        |                     ^~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:2383:50: warning: ‘cusparseSolvePolicy_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   2383 |                  void*                    pBuffer);
+        |                                                  ^
+  /usr/local/cuda/include/cusparse.h:321:3: note: declared here
+    321 | } cusparseSolvePolicy_t CUSPARSE_DEPRECATED_TYPE;
+        |   ^~~~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:3055:49: warning: ‘cusparseColorInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   3055 |                   const cusparseColorInfo_t info);
+        |                                                 ^
+  /usr/local/cuda/include/cusparse.h:250:27: note: declared here
+    250 | struct cusparseColorInfo* cusparseColorInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                           ^~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:3070:49: warning: ‘cusparseColorInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   3070 |                   const cusparseColorInfo_t info);
+        |                                                 ^
+  /usr/local/cuda/include/cusparse.h:250:27: note: declared here
+    250 | struct cusparseColorInfo* cusparseColorInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                           ^~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:3085:49: warning: ‘cusparseColorInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   3085 |                   const cusparseColorInfo_t info);
+        |                                                 ^
+  /usr/local/cuda/include/cusparse.h:250:27: note: declared here
+    250 | struct cusparseColorInfo* cusparseColorInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                           ^~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:3100:49: warning: ‘cusparseColorInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   3100 |                   const cusparseColorInfo_t info);
+        |                                                 ^
+  /usr/local/cuda/include/cusparse.h:250:27: note: declared here
+    250 | struct cusparseColorInfo* cusparseColorInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                           ^~~~~~~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4182:68: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4182 |                                 size_t*          pBufferSizeInBytes);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4194:68: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4194 |                                 size_t*          pBufferSizeInBytes);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4206:68: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4206 |                                 size_t*          pBufferSizeInBytes);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4218:68: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4218 |                                 size_t*          pBufferSizeInBytes);
+        |                                                                    ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4231:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4231 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4244:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4244 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4257:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4257 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4270:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4270 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4283:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4283 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4296:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4296 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4309:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4309 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4322:51: warning: ‘csru2csrInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4322 |                   void*                    pBuffer);
+        |                                                   ^
+  /usr/local/cuda/include/cusparse.h:246:22: note: declared here
+    246 | struct csru2csrInfo* csru2csrInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                      ^~~~~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4631:79: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4631 |                                    size_t*                  pBufferSizeInBytes);
+        |                                                                               ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4649:79: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4649 |                                    size_t*                  pBufferSizeInBytes);
+        |                                                                               ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4665:79: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4665 |                                    size_t*                  pBufferSizeInBytes);
+        |                                                                               ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4682:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4682 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4698:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4698 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4713:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4713 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4730:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4730 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4747:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4747 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4762:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4762 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4783:79: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4783 |                                    size_t*                  pBufferSizeInBytes);
+        |                                                                               ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4804:79: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4804 |                                    size_t*                  pBufferSizeInBytes);
+        |                                                                               ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4823:79: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4823 |                                    size_t*                  pBufferSizeInBytes);
+        |                                                                               ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4843:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4843 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4863:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4863 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4881:69: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4881 |                                     void*                    pBuffer);
+        |                                                                     ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4901:67: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4901 |                                   void*                    pBuffer);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4921:67: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4921 |                                   void*                    pBuffer);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  /usr/local/cuda/include/cusparse.h:4939:67: warning: ‘pruneInfo_t’ is deprecated: The type will be removed in the next major release [-Wdeprecated-declarations]
+   4939 |                                   void*                    pBuffer);
+        |                                                                   ^
+  /usr/local/cuda/include/cusparse.h:254:19: note: declared here
+    254 | struct pruneInfo* pruneInfo_t CUSPARSE_DEPRECATED_TYPE;
+        |                   ^~~~~~~~~~~
+  ninja: build stopped: subcommand failed.
+  Traceback (most recent call last):
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/utils/cpp_extension.py", line 2597, in _run_ninja_build
+      subprocess.run(
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/subprocess.py", line 526, in run
+      raise CalledProcessError(retcode, process.args,
+  subprocess.CalledProcessError: Command '['ninja', '-v']' returned non-zero exit status 1.
+
+  The above exception was the direct cause of the following exception:
+
+  Traceback (most recent call last):
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/pip/_vendor/pyproject_hooks/_in_process/_in_process.py", line 389, in <module>
+      main()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/pip/_vendor/pyproject_hooks/_in_process/_in_process.py", line 373, in main
+      json_out["return_val"] = hook(**hook_input["kwargs"])
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/pip/_vendor/pyproject_hooks/_in_process/_in_process.py", line 280, in build_wheel
+      return _build_backend().build_wheel(
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/build_meta.py", line 435, in build_wheel
+      return _build(['bdist_wheel', '--dist-info-dir', str(metadata_directory)])
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/build_meta.py", line 423, in _build
+      return self._build_with_temp_dir(
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/build_meta.py", line 404, in _build_with_temp_dir
+      self.run_setup()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/build_meta.py", line 512, in run_setup
+      super().run_setup(setup_script=setup_script)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/build_meta.py", line 317, in run_setup
+      exec(code, locals())
+    File "<string>", line 144, in <module>
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/__init__.py", line 115, in setup
+      return distutils.core.setup(**attrs)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/core.py", line 186, in setup
+      return run_commands(dist)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/core.py", line 202, in run_commands
+      dist.run_commands()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/dist.py", line 1002, in run_commands
+      self.run_command(cmd)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/dist.py", line 1102, in run_command
+      super().run_command(command)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/dist.py", line 1021, in run_command
+      cmd_obj.run()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/command/bdist_wheel.py", line 370, in run
+      self.run_command("build")
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/cmd.py", line 357, in run_command
+      self.distribution.run_command(command)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/dist.py", line 1102, in run_command
+      super().run_command(command)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/dist.py", line 1021, in run_command
+      cmd_obj.run()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/command/build.py", line 135, in run
+      self.run_command(cmd_name)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/cmd.py", line 357, in run_command
+      self.distribution.run_command(command)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/dist.py", line 1102, in run_command
+      super().run_command(command)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/dist.py", line 1021, in run_command
+      cmd_obj.run()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/command/build_ext.py", line 96, in run
+      _build_ext.run(self)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/command/build_ext.py", line 368, in run
+      self.build_extensions()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/utils/cpp_extension.py", line 1082, in build_extensions
+      build_ext.build_extensions(self)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/command/build_ext.py", line 484, in build_extensions
+      self._build_extensions_serial()
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/command/build_ext.py", line 510, in _build_extensions_serial
+      self.build_extension(ext)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/command/build_ext.py", line 261, in build_extension
+      _build_ext.build_extension(self, ext)
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/setuptools/_distutils/command/build_ext.py", line 565, in build_extension
+      objects = self.compiler.compile(
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/utils/cpp_extension.py", line 866, in unix_wrap_ninja_compile
+      _write_ninja_file_and_compile_objects(
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/utils/cpp_extension.py", line 2223, in _write_ninja_file_and_compile_objects
+      _run_ninja_build(
+    File "/home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/torch/utils/cpp_extension.py", line 2614, in _run_ninja_build
+      raise RuntimeError(message) from e
+  RuntimeError: Error compiling objects for extension
+  error: subprocess-exited-with-error
+  
+  × Building wheel for raytracing (pyproject.toml) did not run successfully.
+  │ exit code: 1
+  ╰─> No available output.
+  
+  note: This error originates from a subprocess, and is likely not a problem with pip.
+  full command: /home/wsq/anaconda3/envs/ref/bin/python3.10 /home/wsq/anaconda3/envs/ref/lib/python3.10/site-packages/pip/_vendor/pyproject_hooks/_in_process/_in_process.py build_wheel /tmp/tmpy02_dcp8
+  cwd: /home/wsq/ENVS/ref-gaussian/submodules/raytracing
+  Building wheel for raytracing (pyproject.toml): finished with status 'error'
+  ERROR: Failed building wheel for raytracing
+Failed to build raytracing
+error: failed-wheel-build-for-install
+
+× Failed to build installable wheels for some pyproject.toml based projects
+╰─> raytracing
