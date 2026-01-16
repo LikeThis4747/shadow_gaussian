@@ -9,6 +9,7 @@ def find_eigen(min_ver=(3, 3, 0)):
     """Helper to find or download the Eigen C++ library"""
     import re, os
     try_paths = [
+        os.path.join(_src_path, 'eigen-3.3.7'),
         '/usr/include/eigen3',
         '/usr/local/include/eigen3',
         os.path.expanduser('~/.local/include/eigen3'),
@@ -35,7 +36,7 @@ def find_eigen(min_ver=(3, 3, 0)):
                 elif line.startswith(MAJOR_VER_STR):
                     major_ver = int(line[len(MAJOR_VER_STR):])
                 elif line.startswith(MINOR_VER_STR):
-                    minor_ver = int(line[len(MAJOR_VER_STR):])
+                    minor_ver = int(line[len(MINOR_VER_STR):])
             if not world_ver or not major_ver or not minor_ver:
                 print('Failed to parse macros file', macros_path)
             else:
@@ -46,7 +47,7 @@ def find_eigen(min_ver=(3, 3, 0)):
                           path, '(need >= ' + min_ver_str + ')')
                 else:
                     print('Found Eigen version', ver_str, 'at', path)
-                    eigen_path = path
+                    eigen_path = os.path.abspath(path)
                     break
 
     if eigen_path is None:
@@ -76,19 +77,20 @@ def find_eigen(min_ver=(3, 3, 0)):
             print('Download failed, failed to find Eigen')
 
     if eigen_path is not None:
+        eigen_path = os.path.abspath(eigen_path)
         print('Found eigen at', eigen_path)
 
     return eigen_path
 
 nvcc_flags = [
-    '-O3', '-std=c++14',
+    '-O3', '-std=c++17',
     "--expt-extended-lambda",
 	"--expt-relaxed-constexpr",
     '-U__CUDA_NO_HALF_OPERATORS__', '-U__CUDA_NO_HALF_CONVERSIONS__', '-U__CUDA_NO_HALF2_OPERATORS__',
 ]
 
 if os.name == "posix":
-    c_flags = ['-O3', '-std=c++14']
+    c_flags = ['-O3', '-std=c++17']
 elif os.name == "nt":
     c_flags = ['/O2', '/std:c++17']
 
@@ -148,7 +150,7 @@ setup(
         'trimesh',
         'opencv-python',
         'torch',
-        'numpy ',
+        'numpy',
         'tqdm',
         'matplotlib',
         'dearpygui',

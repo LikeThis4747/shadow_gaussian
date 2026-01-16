@@ -13,10 +13,14 @@
 
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <vector>
 #include "rasterizer.h"
 #include <cuda_runtime_api.h>
+
+using uint32_t = std::uint32_t;
 
 namespace CudaRasterizer
 {

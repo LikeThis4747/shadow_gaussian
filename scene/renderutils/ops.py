@@ -47,7 +47,35 @@ def _get_plugin():
 
     # Linker options.
     if os.name == 'posix':
-        ldflags = ['-lcuda', '-lnvrtc']
+        # Some environments (notably Conda) don't include system library paths
+        # where `libcuda.so` lives, causing `-lcuda` to fail at link time.
+        # Add a few common locations (including CUDA toolkit stubs) so the JIT
+        # extension can link successfully.
+        try:
+            from torch.utils.cpp_extension import CUDA_HOME as _CUDA_HOME
+        except Exception:
+            _CUDA_HOME = None
+
+        cuda_home = _CUDA_HOME
+        cuda_lib_dirs = [
+            '/lib/x86_64-linux-gnu',
+            '/usr/lib/x86_64-linux-gnu',
+            '/usr/lib64',
+            '/usr/lib',
+        ]
+        if cuda_home:
+            cuda_lib_dirs.extend([
+                os.path.join(cuda_home, 'lib64'),
+                os.path.join(cuda_home, 'lib64', 'stubs'),
+                os.path.join(cuda_home, 'targets', 'x86_64-linux', 'lib'),
+                os.path.join(cuda_home, 'targets', 'x86_64-linux', 'lib', 'stubs'),
+            ])
+
+        ldflags = ['-lnvrtc']
+        for lib_dir in cuda_lib_dirs:
+            if os.path.isdir(lib_dir):
+                ldflags.append(f'-L{lib_dir}')
+        ldflags += ['-lcuda']
     elif os.name == 'nt':
         ldflags = ['cuda.lib', 'advapi32.lib', 'nvrtc.lib']
 
@@ -75,8 +103,27 @@ def _get_plugin():
 
     # Compile and load.
     source_paths = [os.path.join(os.path.dirname(__file__), fn) for fn in source_files]
+
+    # In some Conda CUDA layouts, headers live under `targets/<triplet>/include`
+    # instead of `$CUDA_HOME/include`. Add both locations if present.
+    extra_include_paths = []
+    try:
+        from torch.utils.cpp_extension import CUDA_HOME as _CUDA_HOME
+    except Exception:
+        _CUDA_HOME = None
+
+    cuda_home = _CUDA_HOME
+    candidate_includes = [
+        os.path.join(cuda_home, 'include') if cuda_home else None,
+        os.path.join(cuda_home, 'targets', 'x86_64-linux', 'include') if cuda_home else None,
+    ]
+    for inc in candidate_includes:
+        if inc and os.path.isdir(inc) and inc not in extra_include_paths:
+            extra_include_paths.append(inc)
+
     torch.utils.cpp_extension.load(name='renderutils_plugin', sources=source_paths, extra_cflags=opts,
-         extra_cuda_cflags=opts, extra_ldflags=ldflags, with_cuda=True, verbose=True)
+         extra_cuda_cflags=opts, extra_ldflags=ldflags, extra_include_paths=extra_include_paths,
+         with_cuda=True, verbose=True)
 
     # Import, cache, and return the compiled module.
     # import renderutils_plugin
