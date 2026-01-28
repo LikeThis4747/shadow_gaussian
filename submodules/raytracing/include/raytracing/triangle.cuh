@@ -29,12 +29,23 @@ struct Triangle {
         Eigen::Vector3f v2v0 = c - a;
         Eigen::Vector3f rov0 = ro - a;
         n = v1v0.cross( v2v0 );
-        if (rd.dot(n) >= 0) {
+        // if (rd.dot(n) >= 0) {
+        //     return 1e6f;
+        // }
+
+        // my add: two-sided intersection (disable backface culling)
+        float denom = rd.dot(n);
+        if (fabsf(denom) < 1e-8f) {
             return 1e6f;
+        }
+        if (denom > 0.0f) {
+            n = -n;
+            denom = -denom;
         }
 
         Eigen::Vector3f q = rov0.cross( rd );
-        float d = 1.0f/rd.dot( n );
+        // float d = 1.0f/rd.dot(n);
+        float d = 1.0f/denom;
         float u = d*-q.dot( v2v0 );
         float v = d* q.dot( v1v0 );
         float t = d*-n.dot( rov0 );

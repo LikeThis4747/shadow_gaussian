@@ -139,6 +139,7 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         if not stage2_active:
             gaussians.update_learning_rate(iteration)
 
+
         # 续训安全：本轮 forward 前，若需要且尚无 tracer，则立刻重建一次 mesh
         # if (iteration >= opt.indirect_from_iter + 1) and getattr(gaussians, "ray_tracer", None) is None:
         # my add: skip mesh/tracer rebuild during stage2 (ori_color_free adds optimizer group)
@@ -188,6 +189,9 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
             else:
                 envmap = gaussians.get_envmap 
                 envmap.build_mips()
+                # my add: envmap2 for diffuse
+                envmap2 = gaussians.get_envmap_2 
+                envmap2.build_mips()
 
         # Pick a random Camera
         if not viewpoint_stack:
@@ -937,6 +941,15 @@ def save_training_vis(
             grid = make_grid(grid, nrow=1, padding=10)
             save_image(grid, os.path.join(args.visualize_path, f"{iteration:06d}_env.png"))
 
+            #myadd: visualize env_map_2
+            envdict = gaussians.render_env_map_2()
+            if envdict is not None:
+                grid2 = [
+                    envdict["env1"].permute(2, 0, 1),
+                    envdict["env2"].permute(2, 0, 1),
+                ]
+                grid2 = make_grid(grid2, nrow=1, padding=10)
+                save_image(grid2, os.path.join(args.visualize_path, f"{iteration:06d}_env_2.png"))
             # my shadow_render: visualize env_shadow_mask (same layout as env_map)
             env_shadow = gaussians.render_env_shadow_mask()
             if env_shadow is not None:

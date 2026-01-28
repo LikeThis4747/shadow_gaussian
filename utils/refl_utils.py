@@ -143,8 +143,68 @@ def get_specular_color_surfel(envmap: torch.Tensor, albedo, HWK, R, T, normal_ma
     specular_raw = specular_light * render_alpha
     specular = specular_raw * specular_weight
     
-    # my_add: diffuse
+    # my add: envmap for diffuse
     diffuse = envmap(normal_map, mode="diffuse") * (1-refl_strength) * albedo
+
+    if indirect_light is not None:
+        if indirect_color is None:
+            indirect_color = torch.zeros_like(indirect_light)
+        extra_dict = {
+            "visibility": visibility.permute(2,0,1),
+            "indirect_light": indirect_light.permute(2,0,1),
+            "direct_light": direct_light.permute(2,0,1),
+            "indirect_color": indirect_color.permute(2,0,1)
+        } 
+    else:
+        extra_dict = None
+        
+    return specular.permute(2,0,1), extra_dict, diffuse.permute(2,0,1)
+
+def get_specular_color_surfel_split_envmap(envmap: torch.Tensor, envmap2: torch.Tensor, albedo, HWK, R, T, normal_map, render_alpha, scaling_modifier = 1.0, refl_strength = None, roughness = None, pc=None, surf_depth=None, indirect_light=None): #RT W2C
+    global FG_LUT
+    H,W,K = HWK
+    rays_cam, rays_o = sample_camera_rays(HWK, R, T)
+    w_o = -rays_cam
+    rays_refl, NdotV = reflection(w_o, normal_map)
+    rays_refl = safe_normalize(rays_refl)
+
+    # Query BSDF
+    fg_uv = torch.cat([NdotV, roughness], -1).clamp(0, 1) 
+    fg = dr.texture(FG_LUT, fg_uv.reshape(1, -1, 1, 2).contiguous(), filter_mode="linear", boundary_mode="clamp").reshape(1, H, W, 2) 
+    # Compute direct light
+    direct_light = envmap(rays_refl, roughness=roughness)
+    specular_weight = ((0.04 * (1 - refl_strength) + albedo * refl_strength) * fg[0][..., 0:1] + fg[0][..., 1:2]) 
+    
+    # visibility
+    visibility = torch.ones_like(render_alpha)
+
+    # my add: make indirect_color always defined when indirect_light is provided
+    indirect_color = None
+
+    if (indirect_light is not None) and (pc is not None) and (getattr(pc, "ray_tracer", None) is not None):
+        mask = (render_alpha>0)[..., 0]
+        rays_cam, rays_o = sample_camera_rays_unnormalize(HWK, R, T)
+        w_o = safe_normalize(-rays_cam)
+        # import pdb;pdb.set_trace() 
+        rays_refl, _ = reflection(w_o, normal_map)
+        rays_refl = safe_normalize(rays_refl)
+        intersections = rays_o + surf_depth.permute(1, 2, 0) * rays_cam
+        # import pdb;pdb.set_trace()
+        _, _, depth = pc.ray_tracer.trace(intersections[mask], rays_refl[mask])
+        visibility[mask] = (depth >= 10).float().unsqueeze(-1)
+    
+        # indirect light
+        specular_light = direct_light * visibility + (1 - visibility) * indirect_light
+        indirect_color = (1 - visibility) * indirect_light * render_alpha * specular_weight
+    else:
+        specular_light = direct_light
+    
+    # Compute specular color
+    specular_raw = specular_light * render_alpha
+    specular = specular_raw * specular_weight
+    
+    # my add: envmap2 for diffuse
+    diffuse = envmap2(normal_map, mode="diffuse") * (1-refl_strength) * albedo
 
     if indirect_light is not None:
         if indirect_color is None:

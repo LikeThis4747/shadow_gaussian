@@ -68,4 +68,6 @@ python train.py -s data/blender/bread1 --eval --iterations 20000 --indirect_from
 
 CUDA_VISIBLE_DEVICES=2  python train.py -s data/origin/snake --eval --iterations 20001 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 1.0
 
-CUDA_VISIBLE_DEVICES=2  python train.py -s data/origin/snake --eval --iterations 20001 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 5 --lambda_shadow 0.1
+CUDA_VISIBLE_DEVICES=2  python train.py -s data/origin/snake --eval --iterations 20001 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.1
+
+CUDA_VISIBLE_DEVICES=3  python train.py -s data/blender/claudy_reflect_ball --eval --iterations 20001 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 2 --lambda_shadow 0.1 

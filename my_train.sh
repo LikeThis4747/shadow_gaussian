@@ -42,3 +42,7 @@ python train.py -s data/origin/scene010_shadowfree --eval --iterations 20000 --i
 python train.py -s data/origin/scene008 --eval --iterations 20000 --indirect_from_iter 10000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.2
 
 python train.py -s data/origin/snake --eval --iterations 15001 --indirect_from_iter 6000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.1
+
+CUDA_VISIBLE_DEVICES=6  python train.py -s data/ref-real/gardenspheres --eval --iterations 20001 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.0
+
+CUDA_VISIBLE_DEVICES=4  python train_debug.py -s data/ref-real/gardenspheres --eval --iterations 40001 --indirect_from_iter 7000 --volume_render_until_iter 0 --initial 1 --init_until_iter 3000 -r 4 --lambda_shadow 0.0 --env_map_split_from_iter 20000 --fix_refl_strength
