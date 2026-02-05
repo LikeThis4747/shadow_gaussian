@@ -27,6 +27,7 @@ from utils.image_utils import psnr
 from argparse import ArgumentParser, Namespace
 from arguments import ModelParams, PipelineParams, OptimizationParams
 from datetime import datetime
+import shlex
 from torchvision.utils import save_image, make_grid
 import torch.nn.functional as F
 from utils.image_utils import visualize_depth
@@ -218,6 +219,39 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         if not viewpoint_stack:
             viewpoint_stack = scene.getTrainCameras().copy()
         viewpoint_cam = viewpoint_stack.pop(randint(0, len(viewpoint_stack) - 1))
+
+        # my add: read_normal
+        read_normal_root = str(getattr(opt, "read_normal", "") or "").strip()
+        if read_normal_root and (not hasattr(viewpoint_cam, "gt_normal")):
+            if read_normal_root.lower() in ("1", "true", "yes"):
+                normal_dir = os.path.join(dataset.source_path, "normal")
+            else:
+                normal_dir = read_normal_root
+            base_name = os.path.splitext(viewpoint_cam.image_name)[0].replace("\\", "/")
+            normal_path = None
+            for ext in (".png", ".jpg", ".jpeg"):
+                p = os.path.join(normal_dir, base_name + ext)
+                if os.path.isfile(p):
+                    normal_path = p
+                    break
+            if normal_path:
+                arr = imageio.imread(normal_path)
+                if arr.ndim == 2:
+                    arr = np.repeat(arr[..., None], 3, axis=-1)
+                if arr.shape[-1] > 3:
+                    arr = arr[..., :3]
+                # my add: normal PNG is standard RGB (x->R, y->G, z->B).
+                # NOTE: cv2.imread returns BGR, but imageio returns RGB for standard PNGs.
+                arr = arr.astype(np.float32) / 255.0
+                n = arr * 2.0 - 1.0  # (H,W,3)
+                n = n / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6)
+                n_t = torch.from_numpy(n).permute(2, 0, 1)[None].to("cuda")  # (1,3,H,W)
+                Ht, Wt = viewpoint_cam.original_image.shape[-2], viewpoint_cam.original_image.shape[-1]
+                n_down = torch.nn.functional.interpolate(n_t, size=(Ht, Wt), mode="bilinear", align_corners=False)[0]
+                n_down = n_down / (torch.linalg.norm(n_down, dim=0, keepdim=True) + 1e-6)
+                viewpoint_cam.gt_normal = n_down.detach().contiguous()  # (3,H,W)
+            else:
+                viewpoint_cam.gt_normal = None
 
         # 加载 shadow GT：Stage2 或 shadow_render 任一开启时才需要
         # - Stage2 用于 non-shadow mask loss
@@ -659,6 +693,16 @@ def save_training_vis(
     diffusion_trainer=None,
 ):
     with torch.no_grad():
+        def _vis_unit_normal_from_rend(rend_normal: torch.Tensor, rend_alpha: torch.Tensor) -> torch.Tensor:
+            # rend_normal is alpha-weighted accumulation; convert to unit normal map for visualization.
+            a = rend_alpha.clamp_min(1e-6)
+            n = rend_normal / a
+            n = F.normalize(n, dim=0)
+            # mask background (low alpha) to neutral gray to avoid confusing colors
+            m = (rend_alpha > 1e-3).repeat(3, 1, 1)
+            n_vis = n * 0.5 + 0.5
+            return torch.where(m, n_vis, torch.full_like(n_vis, 0.5))
+
         # render_pkg = render_fn(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
 
         # my add: during stage2, visualize the shadow-free branch as the main panel
@@ -685,7 +729,7 @@ def save_training_vis(
                 render_pkg["render"], 
                 render_pkg["rend_alpha"].repeat(3, 1, 1),
                 visualize_depth(render_pkg["surf_depth"]),  
-                render_pkg["rend_normal"] * 0.5 + 0.5, 
+                _vis_unit_normal_from_rend(render_pkg["rend_normal"], render_pkg["rend_alpha"]),
                 render_pkg["surf_normal"] * 0.5 + 0.5, 
                 error_map 
             ]
@@ -701,7 +745,7 @@ def save_training_vis(
                 render_pkg["roughness_map"].repeat(3, 1, 1),
                 render_pkg["rend_alpha"].repeat(3, 1, 1),  
                 visualize_depth(render_pkg["surf_depth"]), 
-                render_pkg["rend_normal"] * 0.5 + 0.5,  
+                _vis_unit_normal_from_rend(render_pkg["rend_normal"], render_pkg["rend_alpha"]),
                 render_pkg["surf_normal"] * 0.5 + 0.5, 
                 error_map
             ]
@@ -723,10 +767,17 @@ def save_training_vis(
                 render_pkg["roughness_map"].repeat(3, 1, 1),
                 render_pkg["rend_alpha"].repeat(3, 1, 1),  
                 visualize_depth(render_pkg["surf_depth"]),  
-                render_pkg["rend_normal"] * 0.5 + 0.5,  
+                _vis_unit_normal_from_rend(render_pkg["rend_normal"], render_pkg["rend_alpha"]),
                 render_pkg["surf_normal"] * 0.5 + 0.5,  
                 error_map, 
             ]
+
+            # my add: visualize gt_normal (requires --read_normal)
+            if str(getattr(opt, "read_normal", "") or "").strip():
+                gt_normal = getattr(viewpoint_cam, "gt_normal", None)
+                if (gt_normal is not None) and (gt_normal.shape[-2:] == render_pkg["rend_normal"].shape[-2:]):
+                    gt = F.normalize(gt_normal.to(render_pkg["render"].device), dim=0)
+                    visualization_list.insert(10, gt * 0.5 + 0.5)
             # my add: 在render_surfel中也加上间接光可视化
             if opt.indirect:
                 visualization_list += [
@@ -740,6 +791,16 @@ def save_training_vis(
             f"shadow_renderer_enabled = {shadow_renderer_enabled}\n"
             f"shadow_mask in render_pkg = {'shadow_mask' in render_pkg}"
         )
+
+        # my add: visualize unocclusion (if provided by ShadowRenderer)
+        # expected: (1,H,W) in render_pkg
+        if ("unocclusion" in render_pkg) and (render_pkg["unocclusion"] is not None):
+            uo = render_pkg["unocclusion"].clamp(0, 1)
+            if uo.shape[0] == 1:
+                visualization_list.append(uo.repeat(3, 1, 1))
+            else:
+                visualization_list.append(uo[:3])
+
         if shadow_renderer_enabled and ("shadow_mask" in render_pkg):
             pred_sm = render_pkg["shadow_mask"]                 # (1,H,W)
             # GT 阴影（你前面加载时存在 viewpoint_cam.shadow_mask）
@@ -1000,6 +1061,21 @@ def prepare_output_and_logger():
     # Set up output folder
     print("Output folder: {}".format(args.model_path))
     os.makedirs(args.model_path, exist_ok = True)
+
+    # my add: record run command
+    try:
+        cmd_path = os.path.join(args.model_path, "run_command.txt")
+        cuda_visible = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+        cmd_parts = [sys.executable] + sys.argv
+        cmd_str = " ".join(shlex.quote(x) for x in cmd_parts)
+        if cuda_visible != "":
+            cmd_str = f"CUDA_VISIBLE_DEVICES={cuda_visible} " + cmd_str
+        with open(cmd_path, "a") as f:
+            f.write(f"[{datetime.now().isoformat(timespec='seconds')}] cwd={os.getcwd()}\n")
+            f.write(cmd_str + "\n\n")
+    except Exception as e:
+        print(f"[WARN] record run command failed: {e}")
+
     with open(os.path.join(args.model_path, "cfg_args"), 'w') as cfg_log_f:
         cfg_log_f.write(str(Namespace(**vars(args))))
     args.visualize_path = os.path.join(args.model_path, "visualize")
@@ -1111,6 +1187,8 @@ if __name__ == "__main__":
     parser.add_argument('--env_map_split_from_iter', type=int, default=-1)  # my add
     parser.add_argument('--fix_refl_strength', action='store_true', default=False)  # my add: fix refl strength
     parser.add_argument('--fix_normal', type=int, default=-1)  # my add: fix normal
+    parser.add_argument('--read_normal', type=str, default="")  # my add: read_normal
+    parser.add_argument('--randomize_shadow_phi', action='store_true', default=False)  # my add: randomize shadow ray azimuth
     parser.add_argument("--test_iterations", nargs="+", type=int, default=[7000])
     parser.add_argument("--save_iterations", nargs="+", type=int, default=[10000,15000,20000,30000,40000,50000,60000])
     parser.add_argument("--quiet", action="store_true")
@@ -1118,8 +1196,8 @@ if __name__ == "__main__":
     parser.add_argument("--start_checkpoint", type=str, default = None)
     args = parser.parse_args(sys.argv[1:])
     args.save_iterations.append(args.iterations)
-    args.test_iterations = args.test_iterations + [i for i in range(10000, args.iterations+1, 5000)]
-    args.test_iterations.append(args.volume_render_until_iter)
+    # args.test_iterations = args.test_iterations + [i for i in range(10000, args.iterations+1, 5000)]
+    # args.test_iterations.append(args.volume_render_until_iter)
 
     
     if not args.model_path:
@@ -1149,6 +1227,9 @@ if __name__ == "__main__":
     opt.env_map_split_from_iter = args.env_map_split_from_iter  # my add
     opt.fix_refl_strength = args.fix_refl_strength  # my add: fix refl strength
     opt.fix_normal = args.fix_normal  # my add: fix normal
+    opt.read_normal = args.read_normal  # my add: read_normal
+    opt.randomize_shadow_phi = args.randomize_shadow_phi  # my add
+    opt.model_path = args.model_path  # my add: expose output folder for optional debug logs
     training(dataset, opt, pipe, args.test_iterations, args.save_iterations, args.checkpoint_iterations, args.start_checkpoint, args.model_path)
 
     # All done

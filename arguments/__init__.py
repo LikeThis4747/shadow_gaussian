@@ -127,6 +127,7 @@ class OptimizationParams(ParamGroup):
         self.lambda_dssim = 0.2
         self.lambda_dist = 0.0
         self.lambda_normal_render_depth = 0.05
+        self.lambda_normal_gt = 0.05  # my add: normal gt supervision (requires --read_normal)
         self.lambda_normal_smooth = 0.0
         self.lambda_depth_smooth = 0.0
 
@@ -198,11 +199,11 @@ class OptimizationParams(ParamGroup):
 
         # env_shadow_mask regularization: encourage shadow envmap -> 0
         # (disabled by default; set >0 to enable)
-        # self.lambda_env_shadow_mask0 = 0.0001
-        self.lambda_env_shadow_mask0 = 0.001
+        # self.lambda_env_shadow_mask0 = 0.001
+        self.lambda_env_shadow_mask0 = 0.0005
 
         # shadow renderer samples (only used when lambda_shadow > 0)
-        self.n_samples_shadow = 128
+        self.n_samples_shadow = 256
 
 
         super().__init__(parser, "Optimization Parameters")

@@ -106,9 +106,14 @@ class EnvLight(torch.nn.Module):
             if roughness is not None:
                 roughness = roughness.reshape(1, 1, -1, 1)
 
+        # nvdiffrast requires contiguous uv/direction (and tex/mips)
+        l = l.contiguous()
+        if roughness is not None:
+            roughness = roughness.contiguous()
+
         if mode == "diffuse":
             # Diffuse lighting
-            light = dr.texture(self.diffuse[None, ...], l, filter_mode='linear', boundary_mode='cube')
+            light = dr.texture(self.diffuse[None, ...].contiguous(), l, filter_mode='linear', boundary_mode='cube')
         elif mode == "pure_env":
             # Pure environment light (no mip-map)
             # light = dr.texture(self.base[None, ...], l, filter_mode='linear', boundary_mode='cube')
@@ -129,11 +134,11 @@ class EnvLight(torch.nn.Module):
             light = dr.texture(tex, l, filter_mode='linear', boundary_mode='cube')
         else:
             # Specular lighting with mip-mapping
-            miplevel = self.get_mip(roughness)
+            miplevel = self.get_mip(roughness).contiguous()
             light = dr.texture(
-                self.specular[0][None, ...], 
+                self.specular[0][None, ...].contiguous(), 
                 l,
-                mip=list(m[None, ...] for m in self.specular[1:]), 
+                mip=list(m[None, ...].contiguous() for m in self.specular[1:]), 
                 mip_level_bias=miplevel[..., 0], 
                 filter_mode='linear-mipmap-linear', 
                 boundary_mode='cube'

@@ -336,10 +336,11 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
     surf_depth = regularizations['surf_depth']
     surf_normal = regularizations['surf_normal']
 
-
     # Use normal map computed in 2DGS pipeline to perform reflection query
     normal_map = render_normal.permute(1,2,0)
     normal_map = normal_map / render_alpha.permute(1,2,0).clamp_min(1e-6)
+
+    
     
     # my add: allow envmap override (teacher env snapshot vs trainable envmap)
     _envmap = pc.get_envmap if envmap_override is None else envmap_override
@@ -575,10 +576,11 @@ def render_surfel_diffuse(viewpoint_camera, pc : GaussianModel, pipe, bg_color :
     surf_depth = regularizations['surf_depth']
     surf_normal = regularizations['surf_normal']
 
-
     # Use normal map computed in 2DGS pipeline to perform reflection query
     normal_map = render_normal.permute(1,2,0)
     normal_map = normal_map / render_alpha.permute(1,2,0).clamp_min(1e-6)
+
+    
     
     # my add: allow envmap override (teacher env snapshot vs trainable envmap)
     _envmap = pc.get_envmap if envmap_override is None else envmap_override
@@ -816,10 +818,11 @@ def render_surfel_split_envmap(viewpoint_camera, pc : GaussianModel, pipe, bg_co
     surf_depth = regularizations['surf_depth']
     surf_normal = regularizations['surf_normal']
 
-
     # Use normal map computed in 2DGS pipeline to perform reflection query
     normal_map = render_normal.permute(1,2,0)
     normal_map = normal_map / render_alpha.permute(1,2,0).clamp_min(1e-6)
+
+    
     
     # my add: allow envmap override (teacher env snapshot vs trainable envmap)
     _envmap = pc.get_envmap if envmap_override is None else envmap_override
@@ -835,12 +838,13 @@ def render_surfel_split_envmap(viewpoint_camera, pc : GaussianModel, pipe, bg_co
     #my shadow renderer
     shadow_renderer_enabled = (opt is not None) and (float(getattr(opt, "lambda_shadow", 0.0)) > 0.0)
     shadow_mask = None
+    unocclusion = None
     if shadow_renderer_enabled and (pc.ray_tracer is not None):
         n_samples_shadow = int(getattr(opt, "n_samples_shadow", 128))
         # shadow_env = pc.get_env_shadow_mask if getattr(pc, "env_shadow_mask", None) is not None else _envmap
-        # shadow_env = _envmap
-        shadow_env = envmap2
-        shadow_mask = ShadowRenderer.get_single_camera_shadow(
+        shadow_env = _envmap
+        randomize_phi = bool(getattr(opt, "randomize_shadow_phi", False))
+        shadow_mask, unocclusion = ShadowRenderer.get_single_camera_shadow(
             pc=pc,
             env_map=shadow_env,
             HWK=viewpoint_camera.HWK,
@@ -850,16 +854,26 @@ def render_surfel_split_envmap(viewpoint_camera, pc : GaussianModel, pipe, bg_co
             normal_map=normal_map,
             render_alpha=render_alpha.permute(1, 2, 0),
             n_samples=n_samples_shadow,
+            randomize_phi=randomize_phi,
         )  # (H,W,1)
         shadow_mask = shadow_mask.permute(2, 0, 1)  # (1,H,W)
+        if unocclusion is not None:
+            unocclusion = unocclusion.permute(2, 0, 1)  # (1,H,W)
 
     # Integrate the final image
     # - lambda_shadow<=0: keep original behavior
     # - lambda_shadow>0 : apply predicted shadow to diffuse
+    # * shadow_mask maybe should change to * occlusion
     # if shadow_mask is not None:
     #     final_image = diffuse * shadow_mask + specular
     # else:
     #     final_image = diffuse + specular
+
+    # if unocclusion is not None:
+    #     final_image = diffuse * unocclusion + specular
+    # else:
+    #     final_image = diffuse + specular
+
     final_image = diffuse + specular
     # final_image = (1-refl_strength) * base_color + specular
     
@@ -899,6 +913,8 @@ def render_surfel_split_envmap(viewpoint_camera, pc : GaussianModel, pipe, bg_co
 
     if shadow_mask is not None:
         results["shadow_mask"] = shadow_mask
+    if unocclusion is not None:
+        results["unocclusion"] = unocclusion
     
     if opt.indirect:
         results.update(extra_dict)

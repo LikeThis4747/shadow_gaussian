@@ -4,8 +4,11 @@ from PIL import Image
 
 
 def main() -> int:
-    in_path = Path("data/blender/bread1/envmap_1k.png")
-    out_path = Path("data/blender/bread1/envmap_1k_flip.png")
+    # in_path = Path("data/blender/bread1/envmap_1k.png")
+    # out_path = Path("data/blender/bread1/envmap_1k_flip.png")
+
+    in_path = Path("output/reflect/reflect-0128_1534/visualize/040000_env.png")
+    out_path = Path("output/reflect/reflect-0128_1534/visualize/040000_env_flip.png")
 
     img = Image.open(in_path)
     img_flip = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)

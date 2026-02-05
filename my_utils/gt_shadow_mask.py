@@ -8,9 +8,12 @@ import matplotlib.pyplot as plt
 # input_gt_folder = "/home/disk1/shadow_dataset/INS_Dataset/train/test_mask/shadow_free"
 # output_folder = "/home/disk1/shadow_dataset/INS_Dataset/train/test_mask/shadow_mask"
 
-input_origin_folder = "data/blender/bread1/train"
-input_gt_folder = "data/blender/bread1/shadow_free"
-output_folder = "data/blender/bread1/shadow_mask"
+input_origin_folder = "data/blender/reflect/train"
+input_gt_folder = "data/blender/reflect/shadow_free"
+output_folder = "data/blender/reflect/shadow_mask"
+
+os.makedirs(output_folder, exist_ok=True)
+
 i=0
 step=0
 for origin_filename, gt_filename in zip(sorted(os.listdir(input_origin_folder)), sorted(os.listdir(input_gt_folder))):
