@@ -111,7 +111,7 @@ def main() -> None:
 	parser.add_argument(
 		"--input_dir",
 		type=Path,
-		default=Path("data/blender/bread1/train"),
+		default=Path("data/blender/bread1/shadow_free"),
 		help="Input images directory",
 	)
 	parser.add_argument(

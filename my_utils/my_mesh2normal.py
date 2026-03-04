@@ -141,14 +141,14 @@ def _interpolate_vertex_normals(
 
 def main() -> None:
 	parser = argparse.ArgumentParser(description="Export GT normal maps from a mesh")
-	parser.add_argument("--mesh_path", default="data/blender/reflect/points3d.ply")
+	parser.add_argument("--mesh_path", default="data/blender/diffuse/points3d.ply")
 	parser.add_argument(
 		"--input_mode",
 		choices=("transforms", "colmap"),
 		default="transforms",
 		help="Camera source. transforms=NeRF/Blender transforms_*.json; colmap=COLMAP sparse model.",
 	)
-	parser.add_argument("--transforms_json", default="data/blender/reflect/transforms_train.json")
+	parser.add_argument("--transforms_json", default="data/blender/diffuse/transforms_train.json")
 	parser.add_argument(
 		"--colmap_sparse_dir",
 		default="",
@@ -156,7 +156,7 @@ def main() -> None:
 	)
 	parser.add_argument(
 		"--out_dir",
-		default="data/blender/reflect/normal",
+		default="data/blender/diffuse/normal",
 		help="Output directory for normal PNGs.",
 	)
 	parser.add_argument("--width", type=int, default=-1, help="Optional. Override image width")
