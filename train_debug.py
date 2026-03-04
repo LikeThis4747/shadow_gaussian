@@ -67,22 +67,42 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
 
     gaussians = GaussianModel(dataset.sh_degree)
     set_gaussian_para(gaussians, opt, vol=(opt.volume_render_until_iter > opt.init_until_iter)) # #
+
+    # IMPORTANT: `Scene` passes its `args` (ModelParams) into `GaussianModel.create_from_pcd/load_ply`,
+    # where EnvLight is created from `getattr(args, 'env_HDR', False)`. ModelParams does not define
+    # env_HDR, so we must forward the flag from `opt`.
+    setattr(dataset, "env_HDR", bool(getattr(opt, "env_HDR", False)))
+    if hasattr(opt, "env_HDR_is_set"):
+        setattr(dataset, "env_HDR_is_set", bool(getattr(opt, "env_HDR_is_set", False)))
+
     scene = Scene(dataset, gaussians)  # init all parameters(pos, scale, rot...) from pcds
     gaussians.training_setup(opt)
     if checkpoint:
         (model_params, first_iter) = torch.load(checkpoint, weights_only=False)
         gaussians.restore(model_params, opt)
 
+        # CLI should control HDR behavior; `restore()` may load cfg/flags from checkpoint.
+        # Keep EnvLight activation consistent with the final opt.env_HDR.
+        if getattr(gaussians, "env_map", None) is not None:
+            gaussians.env_map.env_HDR = bool(getattr(opt, "env_HDR", False))
+        if getattr(gaussians, "env_map_2", None) is not None:
+            gaussians.env_map_2.env_HDR = bool(getattr(opt, "env_HDR", False))
+
         # my add: resume envmap from saved .map files (otherwise EnvLight.base stays zeros -> gray)
         try:
-            ply_path = os.path.join(scene.model_path, "point_cloud", f"iteration_{int(first_iter)}", "point_cloud.ply")
+            # NOTE: when resuming from --start_checkpoint, the envmap .map files are saved next to the
+            # old run's point_cloud, i.e. under the checkpoint directory, not necessarily the new args.model_path.
+            resume_root = os.path.dirname(os.path.abspath(checkpoint))
+            ply_path = os.path.join(resume_root, "point_cloud", f"iteration_{int(first_iter)}", "point_cloud.ply")
             map_path1 = ply_path.replace(".ply", "1.map")
             map_path2 = ply_path.replace(".ply", "2.map")
             if (getattr(gaussians, "env_map", None) is not None) and os.path.exists(map_path1):
                 gaussians.env_map.load_state_dict(torch.load(map_path1, weights_only=False))
+                gaussians.env_map.env_HDR = bool(getattr(opt, "env_HDR", False))
                 gaussians.env_map.build_mips()
             if (getattr(gaussians, "env_map_2", None) is not None) and os.path.exists(map_path2):
                 gaussians.env_map_2.load_state_dict(torch.load(map_path2, weights_only=False))
+                gaussians.env_map_2.env_HDR = bool(getattr(opt, "env_HDR", False))
                 gaussians.env_map_2.build_mips()
         except Exception as e:
             print(f"[WARN] resume envmap from .map failed: {e}")
@@ -693,6 +713,43 @@ def save_training_vis(
     diffusion_trainer=None,
 ):
     with torch.no_grad():
+        def _tonemap_reinhard_for_vis(x: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+            # Match utils/loss_utils.py::_tonemap_reinhard exactly.
+            x = torch.clamp(x, min=0.0)
+            return x / (1.0 + x + eps)
+
+        def _tonemap_env_for_vis(x_hwc: torch.Tensor, exposure: float = 1.0) -> torch.Tensor:
+            """Tone-map HDR env (H,W,3) -> LDR (H,W,3) in [0,1] for PNG visualization only."""
+            x = x_hwc
+            x = torch.clamp(x, min=0.0)
+            x = x * float(exposure)
+            x = x / (1.0 + x)  # Reinhard
+            x = torch.pow(x, 1.0 / 2.2)  # display gamma
+            return x.clamp(0.0, 1.0)
+
+        def _save_exr_float32(path: str, img_hwc: torch.Tensor) -> bool:
+            """Best-effort EXR writer (float32 HWC). Does not affect training if it fails."""
+            try:
+                # OpenCV (used by some imageio backends) may ship with OpenEXR codec disabled by default.
+                # Enabling via env var is safe here because we only use it for debug export.
+                os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
+                arr = img_hwc.detach().to("cpu").contiguous().numpy().astype(np.float32)
+                # imageio selects backend based on extension; EXR support depends on installed plugins.
+                imageio.imwrite(path, arr)
+                return True
+            except Exception as e:
+                print(f"[WARN] write EXR failed: {path} ({type(e).__name__}: {e})")
+                # Fallback: always save raw HDR values in a portable format.
+                # This guarantees we still get the raw data even if EXR codec/plugin is unavailable.
+                try:
+                    npy_path = os.path.splitext(path)[0] + ".npy"
+                    arr = img_hwc.detach().to("cpu").contiguous().numpy().astype(np.float32)
+                    np.save(npy_path, arr)
+                    print(f"[WARN] saved raw env as NPY fallback -> {npy_path}")
+                except Exception as e2:
+                    print(f"[WARN] NPY fallback save failed: {path} ({type(e2).__name__}: {e2})")
+                return False
+
         def _vis_unit_normal_from_rend(rend_normal: torch.Tensor, rend_alpha: torch.Tensor) -> torch.Tensor:
             # rend_normal is alpha-weighted accumulation; convert to unit normal map for visualization.
             a = rend_alpha.clamp_min(1e-6)
@@ -721,12 +778,37 @@ def save_training_vis(
         else:
             render_pkg = render_fn(viewpoint_cam, gaussians, pipe, background, srgb=opt.srgb, opt=opt)
 
-        error_map = torch.abs(viewpoint_cam.original_image.cuda() - render_pkg["render"])
+        env_hdr = bool(getattr(opt, "env_HDR", False))
+        gt_vis = torch.clamp(viewpoint_cam.original_image.cuda(), 0.0, 1.0)
+        render_vis = render_pkg["render"]
+        if env_hdr:
+            render_vis = _tonemap_reinhard_for_vis(render_vis)
+        render_vis = torch.clamp(render_vis, 0.0, 1.0)
+
+        # For HDR training, these component maps may exceed 1.0; tonemap for PNG visualization.
+        base_color_vis = render_pkg.get("base_color_map", None)
+        diffuse_vis = render_pkg.get("diffuse_map", None)
+        specular_vis = render_pkg.get("specular_map", None)
+        if env_hdr:
+            if base_color_vis is not None:
+                base_color_vis = _tonemap_reinhard_for_vis(base_color_vis)
+            if diffuse_vis is not None:
+                diffuse_vis = _tonemap_reinhard_for_vis(diffuse_vis)
+            if specular_vis is not None:
+                specular_vis = _tonemap_reinhard_for_vis(specular_vis)
+        if base_color_vis is not None:
+            base_color_vis = torch.clamp(base_color_vis, 0.0, 1.0)
+        if diffuse_vis is not None:
+            diffuse_vis = torch.clamp(diffuse_vis, 0.0, 1.0)
+        if specular_vis is not None:
+            specular_vis = torch.clamp(specular_vis, 0.0, 1.0)
+
+        error_map = torch.abs(gt_vis - render_vis)
 
         if initial_stage:
             visualization_list = [
-                viewpoint_cam.original_image.cuda(),
-                render_pkg["render"], 
+                gt_vis,
+                render_vis,
                 render_pkg["rend_alpha"].repeat(3, 1, 1),
                 visualize_depth(render_pkg["surf_depth"]),  
                 _vis_unit_normal_from_rend(render_pkg["rend_normal"], render_pkg["rend_alpha"]),
@@ -736,11 +818,11 @@ def save_training_vis(
 
         elif iteration <= opt.volume_render_until_iter:
             visualization_list = [
-                viewpoint_cam.original_image.cuda(),  
-                render_pkg["render"], 
-                render_pkg["base_color_map"], 
-                render_pkg["diffuse_map"],      
-                render_pkg["specular_map"],  
+                gt_vis,  
+                render_vis, 
+                base_color_vis if base_color_vis is not None else render_pkg["base_color_map"], 
+                diffuse_vis if diffuse_vis is not None else render_pkg["diffuse_map"],      
+                specular_vis if specular_vis is not None else render_pkg["specular_map"],  
                 render_pkg["refl_strength_map"].repeat(3, 1, 1),  
                 render_pkg["roughness_map"].repeat(3, 1, 1),
                 render_pkg["rend_alpha"].repeat(3, 1, 1),  
@@ -758,11 +840,11 @@ def save_training_vis(
 
         else:
             visualization_list = [
-                viewpoint_cam.original_image.cuda(),  
-                render_pkg["render"],  
-                render_pkg["base_color_map"],  
-                render_pkg["diffuse_map"],
-                render_pkg["specular_map"],
+                gt_vis,  
+                render_vis,  
+                base_color_vis if base_color_vis is not None else render_pkg["base_color_map"],  
+                diffuse_vis if diffuse_vis is not None else render_pkg["diffuse_map"],
+                specular_vis if specular_vis is not None else render_pkg["specular_map"],
                 render_pkg["refl_strength_map"].repeat(3, 1, 1),  
                 render_pkg["roughness_map"].repeat(3, 1, 1),
                 render_pkg["rend_alpha"].repeat(3, 1, 1),  
@@ -866,6 +948,12 @@ def save_training_vis(
 
                 stage2_active_local = bool(stage2_active)
 
+                def _to_ldr_dbg(x_chw: torch.Tensor) -> torch.Tensor:
+                    x = x_chw.detach()
+                    if env_hdr:
+                        x = _tonemap_reinhard_for_vis(x)
+                    return torch.clamp(x, 0.0, 1.0)
+
                 if stage2_active_local:
                     # teacher render: ori_color + frozen envmap_shadow (if available)
                     teacher_pkg = None
@@ -888,14 +976,14 @@ def save_training_vis(
                     # inputs (all in [0,1])
                     inp_gt = torch.clamp(viewpoint_cam.original_image.cuda(), 0.0, 1.0)
 
-                    inp_teacher_render = torch.clamp(teacher_pkg["render"].detach(), 0.0, 1.0)
-                    inp_free_render = torch.clamp(render_pkg["render"].detach(), 0.0, 1.0)
+                    inp_teacher_render = _to_ldr_dbg(teacher_pkg["render"])
+                    inp_free_render = _to_ldr_dbg(render_pkg["render"])
 
-                    inp_teacher_diffuse = torch.clamp(teacher_pkg.get("diffuse_map", inp_teacher_render).detach(), 0.0, 1.0)
-                    inp_free_diffuse = torch.clamp(render_pkg.get("diffuse_map", inp_free_render).detach(), 0.0, 1.0)
+                    inp_teacher_diffuse = _to_ldr_dbg(teacher_pkg.get("diffuse_map", teacher_pkg["render"]))
+                    inp_free_diffuse = _to_ldr_dbg(render_pkg.get("diffuse_map", render_pkg["render"]))
 
-                    inp_teacher_albedo = torch.clamp(teacher_pkg.get("base_color_map", inp_teacher_render).detach(), 0.0, 1.0)
-                    inp_free_albedo = torch.clamp(render_pkg.get("base_color_map", inp_free_render).detach(), 0.0, 1.0)
+                    inp_teacher_albedo = _to_ldr_dbg(teacher_pkg.get("base_color_map", teacher_pkg["render"]))
+                    inp_free_albedo = _to_ldr_dbg(render_pkg.get("base_color_map", render_pkg["render"]))
 
                     # diffusion outputs (always from left/teacher input of each row)
                     out_gt = torch.clamp(diffusion_trainer.forward_diffuse_free(inp_gt, train_unet=False).detach(), 0.0, 1.0)
@@ -926,12 +1014,12 @@ def save_training_vis(
                     save_image(dbg_grid, os.path.join(args.visualize_path, f"{iteration:06d}_diffdebug.png"))
 
                 else:
-                    inp_render = torch.clamp(render_pkg["render"].detach(), 0.0, 1.0)
+                    inp_render = _to_ldr_dbg(render_pkg["render"])
                     inp_gt = torch.clamp(viewpoint_cam.original_image.cuda(), 0.0, 1.0)
 
                     # diffuse/albedo are available in volume/surfel stages.
-                    inp_diffuse = torch.clamp(render_pkg.get("diffuse_map", inp_render).detach(), 0.0, 1.0)
-                    inp_albedo = torch.clamp(render_pkg.get("base_color_map", inp_render).detach(), 0.0, 1.0)
+                    inp_diffuse = _to_ldr_dbg(render_pkg.get("diffuse_map", render_pkg["render"]))
+                    inp_albedo = _to_ldr_dbg(render_pkg.get("base_color_map", render_pkg["render"]))
 
                     out_from_render = diffusion_trainer.forward_diffuse_free(inp_render, train_unet=False).detach()
                     out_from_gt = diffusion_trainer.forward_diffuse_free(inp_gt, train_unet=False).detach()
@@ -997,6 +1085,20 @@ def save_training_vis(
                 spec_free = render_pkg_free["specular_map"].detach()
                 alpha_free = render_pkg_free["rend_alpha"].detach()
 
+                # For visualization: tonemap HDR components before saving PNG.
+                if env_hdr:
+                    diffuse_shadow = _tonemap_reinhard_for_vis(diffuse_shadow)
+                    render_shadow = _tonemap_reinhard_for_vis(render_shadow)
+                    diffuse_stage2 = _tonemap_reinhard_for_vis(diffuse_stage2)
+                    render_stage2 = _tonemap_reinhard_for_vis(render_stage2)
+                    spec_free = _tonemap_reinhard_for_vis(spec_free)
+
+                diffuse_shadow = torch.clamp(diffuse_shadow, 0.0, 1.0)
+                render_shadow = torch.clamp(render_shadow, 0.0, 1.0)
+                diffuse_stage2 = torch.clamp(diffuse_stage2, 0.0, 1.0)
+                render_stage2 = torch.clamp(render_stage2, 0.0, 1.0)
+                spec_free = torch.clamp(spec_free, 0.0, 1.0)
+
                 diffuse_diffusion = diffusion_trainer.forward_diffuse_free(diffuse_shadow, train_unet=False).detach()
                 render_diffusion = torch.clamp(
                     diffuse_diffusion + spec_free + background[:, None, None] * (1 - alpha_free),
@@ -1023,9 +1125,27 @@ def save_training_vis(
             else:
                 env_dict = gaussians.render_env_map()
 
+            env_hdr = bool(getattr(opt, "env_HDR", False))
+            exr_milestones = {15000, 20000, 25000, 30000, 35000, 40000}
+            # Also support resume-from-checkpoint: training loop starts from first_iter+1,
+            # so we might skip exact milestone; allow saving at milestone+1 too.
+            exr_target_iter = None
+            if iteration in exr_milestones:
+                exr_target_iter = int(iteration)
+            elif (iteration - 1) in exr_milestones:
+                exr_target_iter = int(iteration - 1)
+
+            if env_hdr and (exr_target_iter is not None):
+                # Save ONLY direction2 (env2) raw HDR for debugging.
+                exr_path = os.path.join(args.visualize_path, f"{exr_target_iter:06d}_env2_raw.exr")
+                if env_dict is not None and ("env2" in env_dict):
+                    ok = _save_exr_float32(exr_path, env_dict["env2"])
+                    if ok:
+                        print(f"[ITER {iteration}] saved raw env2 EXR -> {exr_path}")
+
             grid = [
-                env_dict["env1"].permute(2, 0, 1),
-                env_dict["env2"].permute(2, 0, 1),
+                (_tonemap_env_for_vis(env_dict["env1"]).permute(2, 0, 1) if env_hdr else env_dict["env1"].clamp(0.0, 1.0).permute(2, 0, 1)),
+                (_tonemap_env_for_vis(env_dict["env2"]).permute(2, 0, 1) if env_hdr else env_dict["env2"].clamp(0.0, 1.0).permute(2, 0, 1)),
             ]
             grid = make_grid(grid, nrow=1, padding=10)
             save_image(grid, os.path.join(args.visualize_path, f"{iteration:06d}_env.png"))
@@ -1034,8 +1154,8 @@ def save_training_vis(
             envdict = gaussians.render_env_map_2()
             if envdict is not None:
                 grid2 = [
-                    envdict["env1"].permute(2, 0, 1),
-                    envdict["env2"].permute(2, 0, 1),
+                    (_tonemap_env_for_vis(envdict["env1"]).permute(2, 0, 1) if env_hdr else envdict["env1"].clamp(0.0, 1.0).permute(2, 0, 1)),
+                    (_tonemap_env_for_vis(envdict["env2"]).permute(2, 0, 1) if env_hdr else envdict["env2"].clamp(0.0, 1.0).permute(2, 0, 1)),
                 ]
                 grid2 = make_grid(grid2, nrow=1, padding=10)
                 save_image(grid2, os.path.join(args.visualize_path, f"{iteration:06d}_env_2.png"))
@@ -1189,12 +1309,16 @@ if __name__ == "__main__":
     parser.add_argument('--fix_normal', type=int, default=-1)  # my add: fix normal
     parser.add_argument('--read_normal', type=str, default="")  # my add: read_normal
     parser.add_argument('--randomize_shadow_phi', action='store_true', default=False)  # my add: randomize shadow ray azimuth
+    parser.add_argument('--env_HDR', action='store_true', default=False)  # my add: env_HDR
     parser.add_argument("--test_iterations", nargs="+", type=int, default=[7000])
     parser.add_argument("--save_iterations", nargs="+", type=int, default=[10000,15000,20000,30000,40000,50000,60000])
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--checkpoint_iterations", nargs="+", type=int, default=[10000,20000])
     parser.add_argument("--start_checkpoint", type=str, default = None)
     args = parser.parse_args(sys.argv[1:])
+    # Track whether HDR flag was explicitly provided on CLI.
+    # This is used to prevent resume from silently overriding user intent.
+    args.env_HDR_is_set = "--env_HDR" in sys.argv[1:]
     args.save_iterations.append(args.iterations)
     # args.test_iterations = args.test_iterations + [i for i in range(10000, args.iterations+1, 5000)]
     # args.test_iterations.append(args.volume_render_until_iter)
@@ -1229,6 +1353,8 @@ if __name__ == "__main__":
     opt.fix_normal = args.fix_normal  # my add: fix normal
     opt.read_normal = args.read_normal  # my add: read_normal
     opt.randomize_shadow_phi = args.randomize_shadow_phi  # my add
+    opt.env_HDR = args.env_HDR  # my add: env_HDR
+    opt.env_HDR_is_set = bool(getattr(args, "env_HDR_is_set", False))
     opt.model_path = args.model_path  # my add: expose output folder for optional debug logs
     training(dataset, opt, pipe, args.test_iterations, args.save_iterations, args.checkpoint_iterations, args.start_checkpoint, args.model_path)
 

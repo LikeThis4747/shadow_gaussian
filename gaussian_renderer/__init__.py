@@ -23,6 +23,17 @@ import numpy as np
 from shadow_renderer import ShadowRenderer 
 
 
+def _tonemap_reinhard(x: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    #my add: env_HDR
+    """Tonemap HDR linear RGB to (0,1) for visualization / loss.
+
+    This keeps internal lighting computations unchanged; only compresses dynamic range
+    when we need LDR (e.g. srgb display / supervision).
+    """
+    x = torch.clamp(x, min=0.0)
+    return x / (1.0 + x + eps)
+
+
 
 def compute_2dgs_normal_and_regularizations(allmap, viewpoint_camera, pipe):
     # 2DGS normal and regularizations
@@ -340,6 +351,9 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
     normal_map = render_normal.permute(1,2,0)
     normal_map = normal_map / render_alpha.permute(1,2,0).clamp_min(1e-6)
 
+    # my add: normalize rend_normal
+    normal_map = F.normalize(normal_map, dim=-1, eps=1e-6)
+
     
     
     # my add: allow envmap override (teacher env snapshot vs trainable envmap)
@@ -378,13 +392,20 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
     # else:
     #     final_image = diffuse + specular
     # final_image = diffuse + specular
-    final_image = (1-refl_strength) * base_color + specular
+    diffuse_map = (1-refl_strength) * base_color
+    final_image = diffuse_map + specular
     
     # Transform linear rgb to srgb with nonlinearly distribution between 0 to 1
     if srgb: 
+        if (opt is not None) and bool(getattr(opt, "env_HDR", False)):
+            #my add: env_HDR
+            final_image = _tonemap_reinhard(final_image)
+            specular = _tonemap_reinhard(specular)
+            diffuse_map = _tonemap_reinhard(diffuse_map)
         final_image = linear_to_srgb(final_image)
         albedo = linear_to_srgb(albedo)
         specular = linear_to_srgb(specular)
+        diffuse_map = linear_to_srgb(diffuse_map)
 
 
     final_image = final_image + bg_color[:, None, None] * (1 - render_alpha)
@@ -398,8 +419,7 @@ def render_surfel(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
     # They will be excluded from value updates used in the splitting criteria.
     results =  {"render": final_image,
             "refl_strength_map": refl_strength,
-            "diffuse_map": (1-refl_strength) * base_color,
-            # "diffuse_map": diffuse,
+            "diffuse_map": diffuse_map,
             "specular_map": specular,
             "base_color_map": albedo,
             "roughness_map": roughness,
@@ -580,6 +600,9 @@ def render_surfel_diffuse(viewpoint_camera, pc : GaussianModel, pipe, bg_color :
     normal_map = render_normal.permute(1,2,0)
     normal_map = normal_map / render_alpha.permute(1,2,0).clamp_min(1e-6)
 
+    # my add: normalize rend_normal
+    normal_map = F.normalize(normal_map, dim=-1, eps=1e-6)
+
     
     
     # my add: allow envmap override (teacher env snapshot vs trainable envmap)
@@ -618,14 +641,21 @@ def render_surfel_diffuse(viewpoint_camera, pc : GaussianModel, pipe, bg_color :
     #     final_image = diffuse * shadow_mask + specular
     # else:
     #     final_image = diffuse + specular
-    final_image = diffuse + specular
+    diffuse_map = diffuse
+    final_image = diffuse_map + specular
     # final_image = (1-refl_strength) * base_color + specular
     
     # Transform linear rgb to srgb with nonlinearly distribution between 0 to 1
     if srgb: 
+        if (opt is not None) and bool(getattr(opt, "env_HDR", False)):
+            #my add: env_HDR
+            final_image = _tonemap_reinhard(final_image)
+            specular = _tonemap_reinhard(specular)
+            diffuse_map = _tonemap_reinhard(diffuse_map)
         final_image = linear_to_srgb(final_image)
         albedo = linear_to_srgb(albedo)
         specular = linear_to_srgb(specular)
+        diffuse_map = linear_to_srgb(diffuse_map)
 
 
     final_image = final_image + bg_color[:, None, None] * (1 - render_alpha)
@@ -640,7 +670,7 @@ def render_surfel_diffuse(viewpoint_camera, pc : GaussianModel, pipe, bg_color :
     results =  {"render": final_image,
             "refl_strength_map": refl_strength,
             # "diffuse_map": (1-refl_strength) * base_color,
-            "diffuse_map": diffuse,
+            "diffuse_map": diffuse_map,
             "specular_map": specular,
             "base_color_map": albedo,
             "roughness_map": roughness,
@@ -822,6 +852,9 @@ def render_surfel_split_envmap(viewpoint_camera, pc : GaussianModel, pipe, bg_co
     normal_map = render_normal.permute(1,2,0)
     normal_map = normal_map / render_alpha.permute(1,2,0).clamp_min(1e-6)
 
+    # my add: normalize rend_normal
+    normal_map = F.normalize(normal_map, dim=-1, eps=1e-6)
+
     
     
     # my add: allow envmap override (teacher env snapshot vs trainable envmap)
@@ -874,14 +907,21 @@ def render_surfel_split_envmap(viewpoint_camera, pc : GaussianModel, pipe, bg_co
     # else:
     #     final_image = diffuse + specular
 
-    final_image = diffuse + specular
+    diffuse_map = diffuse
+    final_image = diffuse_map + specular
     # final_image = (1-refl_strength) * base_color + specular
     
     # Transform linear rgb to srgb with nonlinearly distribution between 0 to 1
     if srgb: 
+        if (opt is not None) and bool(getattr(opt, "env_HDR", False)):
+            #my add: env_HDR
+            final_image = _tonemap_reinhard(final_image)
+            specular = _tonemap_reinhard(specular)
+            diffuse_map = _tonemap_reinhard(diffuse_map)
         final_image = linear_to_srgb(final_image)
         albedo = linear_to_srgb(albedo)
         specular = linear_to_srgb(specular)
+        diffuse_map = linear_to_srgb(diffuse_map)
 
 
     final_image = final_image + bg_color[:, None, None] * (1 - render_alpha)
@@ -896,7 +936,7 @@ def render_surfel_split_envmap(viewpoint_camera, pc : GaussianModel, pipe, bg_co
     results =  {"render": final_image,
             "refl_strength_map": refl_strength,
             # "diffuse_map": (1-refl_strength) * base_color,
-            "diffuse_map": diffuse,
+            "diffuse_map": diffuse_map,
             "specular_map": specular,
             "base_color_map": albedo,
             "roughness_map": roughness,
@@ -1104,6 +1144,11 @@ def render_volume(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.T
 
     # Transform linear rgb to srgb with nonlinearly distribution between 0 to 1
     if srgb: 
+        if (opt is not None) and bool(getattr(opt, "env_HDR", False)):
+            #my add: env_HDR
+            render_diffuse_color = _tonemap_reinhard(render_diffuse_color)
+            render_specular_color = _tonemap_reinhard(render_specular_color)
+            full_color = _tonemap_reinhard(full_color)
         render_diffuse_color = linear_to_srgb(render_diffuse_color)
         render_specular_color = linear_to_srgb(render_specular_color)
         full_color = linear_to_srgb(full_color)

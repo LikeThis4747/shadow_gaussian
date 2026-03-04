@@ -81,6 +81,12 @@ def first_order_edge_aware_loss(data, img):
     return (spatial_gradient(data[None], order=1)[0].abs() * torch.exp(-spatial_gradient(img[None], order=1)[0].abs())).sum(1).mean()
 
 
+def _tonemap_reinhard(x: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    #my add: env_HDR
+    x = torch.clamp(x, min=0.0)
+    return x / (1.0 + x + eps)
+
+
 
 def calculate_loss(viewpoint_camera, pc, render_pkg, opt, iteration):
     tb_dict = {
@@ -95,12 +101,18 @@ def calculate_loss(viewpoint_camera, pc, render_pkg, opt, iteration):
     rend_dist = render_pkg["rend_dist"]
     gt_image = viewpoint_camera.original_image.cuda()
 
-    Ll1 = l1_loss(rendered_image, gt_image)
-    ssim_val = ssim(rendered_image, gt_image)
+    rendered_image_for_loss = rendered_image
+    if bool(getattr(opt, "env_HDR", False)):
+        #my add: env_HDR
+        # Keep internal HDR rendering, but tonemap to LDR for supervision.
+        rendered_image_for_loss = _tonemap_reinhard(rendered_image_for_loss)
+
+    Ll1 = l1_loss(rendered_image_for_loss, gt_image)
+    ssim_val = ssim(rendered_image_for_loss, gt_image)
     loss0 = (1.0 - opt.lambda_dssim) * Ll1 + opt.lambda_dssim * (1.0 - ssim_val)
     loss = torch.zeros_like(loss0)
     tb_dict["loss_l1"] = Ll1.item()
-    tb_dict["psnr"] = psnr(rendered_image, gt_image).mean().item()
+    tb_dict["psnr"] = psnr(rendered_image_for_loss, gt_image).mean().item()
     tb_dict["ssim"] = ssim_val.item()
     tb_dict["loss0"] = loss0.item()
     loss += loss0
@@ -275,54 +287,74 @@ def calculate_loss(viewpoint_camera, pc, render_pkg, opt, iteration):
 
     # Regularize env_shadow_mask with Cauchy loss
     # Regularize env_shadow_mask with Cauchy loss (cubemap version)
-    lambda_env_shadow_reg = float(getattr(opt, "lambda_env_shadow_mask0", 0.0))
-    shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
+    # lambda_env_shadow_reg = float(getattr(opt, "lambda_env_shadow_mask0", 0.0))
+    # shadow_renderer_enabled = float(getattr(opt, "lambda_shadow", 0.0)) > 0.0
 
-    if (
-        shadow_renderer_enabled
-        and lambda_env_shadow_reg > 0.0
-        and getattr(pc, "env_shadow_mask", None) is not None
-        and "shadow_mask" in render_pkg
-        and getattr(opt, "lambda_shadow", 0.0) > 0
-        and getattr(viewpoint_camera, "shadow_mask", None) is not None
-    ):
-        # ---------------------------------------------------------
-        # Lshadow: (6, R, R, 1), values in (0,1)
-        # ---------------------------------------------------------
-        # Lshadow = torch.sigmoid(pc.env_shadow_mask.base)
-        L1 = torch.sigmoid(pc.env_map.base)
-        _, R, _, _ = L1.shape
-        device = L1.device
+    # if (
+    #     shadow_renderer_enabled
+    #     and lambda_env_shadow_reg > 0.0
+    #     and getattr(pc, "env_shadow_mask", None) is not None
+    #     and "shadow_mask" in render_pkg
+    #     and getattr(opt, "lambda_shadow", 0.0) > 0
+    #     and getattr(viewpoint_camera, "shadow_mask", None) is not None
+    # ):
+    #     # ---------------------------------------------------------
+    #     # Lshadow: (6, R, R, 1), values in (0,1)
+    #     # ---------------------------------------------------------
+    #     # Lshadow = torch.sigmoid(pc.env_shadow_mask.base)
+    #     #my add: env_HDR
+    #     # Regularize the *actual* env values (sigmoid for LDR, softplus for HDR).
+    #     if bool(getattr(opt, "env_HDR", False)):
+    #         L1 = F.softplus(pc.env_map.base)
+    #     else:
+    #         L1 = torch.sigmoid(pc.env_map.base)
+    #     _, R, _, _ = L1.shape
+    #     device = L1.device
 
-        # ---------------------------------------------------------
-        # Cubemap solid angle ΔΩ
-        # ΔΩ(u,v) ∝ 1 / (1 + u^2 + v^2)^(3/2)
-        # ---------------------------------------------------------
-        t = torch.linspace(-1.0, 1.0, R, device=device)
-        u, v = torch.meshgrid(t, t, indexing="ij")  # (R, R)
+    #     # ---------------------------------------------------------
+    #     # Cubemap solid angle ΔΩ
+    #     # ΔΩ(u,v) ∝ 1 / (1 + u^2 + v^2)^(3/2)
+    #     # ---------------------------------------------------------
+    #     t = torch.linspace(-1.0, 1.0, R, device=device)
+    #     u, v = torch.meshgrid(t, t, indexing="ij")  # (R, R)
 
-        delta_omega = 1.0 / (1.0 + u**2 + v**2).pow(1.5)  # (R, R)
-        delta_omega = delta_omega / delta_omega.mean()   # normalize (recommended)
+    #     delta_omega = 1.0 / (1.0 + u**2 + v**2).pow(1.5)  # (R, R)
+    #     delta_omega = delta_omega / delta_omega.mean()   # normalize (recommended)
 
-        # reshape for broadcasting: (1, R, R, 1)
-        delta_omega = delta_omega[None, :, :, None]
+    #     # reshape for broadcasting: (1, R, R, 1)
+    #     delta_omega = delta_omega[None, :, :, None]
 
-        # ---------------------------------------------------------
-        # Cauchy loss in log space (paper Eq. 11)
-        # ---------------------------------------------------------
-        loss_env_shadow_reg = (
-            torch.log1p(2.0 * L1).pow(2) * delta_omega
-        ).mean()
+    #     # ---------------------------------------------------------
+    #     # Cauchy loss in log space (paper Eq. 11)
+    #     # ---------------------------------------------------------
+    #     #my add: env_HDR
+    #     # In HDR mode, regularize a compressed (tonemapped) version to avoid
+    #     # over-penalizing bright sources like the sun.
+    #     if bool(getattr(opt, "env_HDR", False)):
+    #         L1_reg = _tonemap_reinhard(L1)
+    #     else:
+    #         L1_reg = L1
 
-        if getattr(pc, "env_map_2", None) is not None:
-            L2 = torch.sigmoid(pc.env_map_2.base)
-            loss_env_shadow_reg = loss_env_shadow_reg + (torch.log1p(2.0 * L2).pow(2) * delta_omega).mean()
-            # loss_env_shadow_reg = (torch.log1p(2.0 * L2).pow(2) * delta_omega).mean()
+    #     loss_env_shadow_reg = (torch.log1p(2.0 * L1_reg).pow(2) * delta_omega).mean()
 
-        loss = loss + lambda_env_shadow_reg * loss_env_shadow_reg
-        tb_dict["loss_env_shadow_reg"] = loss_env_shadow_reg.item()
-    else:
-        tb_dict["loss_env_shadow_reg"] = 0.0
+    #     if getattr(pc, "env_map_2", None) is not None:
+    #         #my add: env_HDR
+    #         if bool(getattr(opt, "env_HDR", False)):
+    #             L2 = F.softplus(pc.env_map_2.base)
+    #         else:
+    #             L2 = torch.sigmoid(pc.env_map_2.base)
+    #         #my add: env_HDR
+    #         if bool(getattr(opt, "env_HDR", False)):
+    #             L2_reg = _tonemap_reinhard(L2)
+    #         else:
+    #             L2_reg = L2
+    #         loss_env_shadow_reg = loss_env_shadow_reg + (torch.log1p(2.0 * L2_reg).pow(2) * delta_omega).mean()
+    #         # loss_env_shadow_reg = (torch.log1p(2.0 * L2).pow(2) * delta_omega).mean()
+
+    #     loss = loss + lambda_env_shadow_reg * loss_env_shadow_reg
+    #     tb_dict["loss_env_shadow_reg"] = loss_env_shadow_reg.item()
+    # else:
+    #     tb_dict["loss_env_shadow_reg"] = 0.0
 
     
     tb_dict["loss"] = loss.item()

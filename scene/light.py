@@ -18,9 +18,22 @@ def linear_to_srgb(linear):
 def inverse_sigmoid(x):
     return torch.log(x/(1-x))
 
+
+def inverse_softplus(y: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    #my add: env_HDR
+    """Stable inverse of softplus.
+
+    softplus(x) = log(1 + exp(x)) maps R -> (0, +inf)
+    inverse_softplus(y) = log(exp(y) - 1)
+    For large y, inverse_softplus(y) ~ y (avoid exp overflow).
+    """
+    y = torch.clamp(y, min=eps)
+    # threshold chosen to avoid expm1 overflow while keeping accuracy
+    return torch.where(y > 20.0, y, torch.log(torch.expm1(y)))
+
 class EnvLight(torch.nn.Module):
 
-    def __init__(self, path=None, device=None, scale=1.0, min_res=16, max_res=128, min_roughness=0.08, max_roughness=0.5, trainable=False):
+    def __init__(self, path=None, device=None, scale=1.0, min_res=16, max_res=128, min_roughness=0.08, max_roughness=0.5, trainable=False, env_HDR: bool = False):
         super().__init__()
         self.device = device if device is not None else 'cuda' # only supports cuda
         self.scale = scale # scale of the hdr values
@@ -29,12 +42,19 @@ class EnvLight(torch.nn.Module):
         self.min_roughness = min_roughness
         self.max_roughness = max_roughness
         self.trainable = trainable
+        self.env_HDR = bool(env_HDR)  #my add: env_HDR
 
         # init an empty cubemap
         self.base = torch.nn.Parameter(
             torch.zeros(6, self.max_res, self.max_res, 3, dtype=torch.float32, device=self.device),
             requires_grad=self.trainable,
         )
+
+        # initialize to match the old default output (~0.5) for fair comparison
+        if path is None and self.env_HDR:
+            #my add: env_HDR
+            with torch.no_grad():
+                self.base.data.fill_(float(inverse_softplus(torch.tensor(0.5, device=self.device)).item()))
         
         # try to load from file (.hdr or .exr)
         if path is not None:
@@ -57,11 +77,18 @@ class EnvLight(torch.nn.Module):
         if hdr_image.dtype != np.float32:
             raise ValueError("HDR image should be in float32 format.")
 
-        ldr_image = linear_to_srgb(hdr_image)
-        # 确保图像为浮点类型
-        image = torch.from_numpy(ldr_image).to(self.device) *  self.scale
-        image = torch.clamp(image, 0.001 , 1-0.001)
-        image = inverse_sigmoid(image)
+        if self.env_HDR:
+            #my add: env_HDR
+            # Keep linear HDR values (do NOT convert to srgb / clamp to [0,1]).
+            image = torch.from_numpy(hdr_image).to(self.device) * self.scale
+            image = torch.clamp(image, min=1e-6)
+            image = inverse_softplus(image)
+        else:
+            ldr_image = linear_to_srgb(hdr_image)
+            # 确保图像为浮点类型
+            image = torch.from_numpy(ldr_image).to(self.device) *  self.scale
+            image = torch.clamp(image, 0.001 , 1-0.001)
+            image = inverse_sigmoid(image)
 
         # Convert from latlong to cubemap format
         cubemap = latlong_to_cubemap(image, [self.max_res, self.max_res], self.device)
@@ -145,7 +172,12 @@ class EnvLight(torch.nn.Module):
             )
 
         light = light.view(*prefix, -1)
-        
+
+        #my add: env_HDR
+        # - LDR mode: sigmoid -> (0,1)
+        # - HDR mode: softplus -> (0,+inf)
+        if self.env_HDR:
+            return torch.nn.functional.softplus(light)
         return torch.sigmoid(light)
 
 

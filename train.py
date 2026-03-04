@@ -72,16 +72,25 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         (model_params, first_iter) = torch.load(checkpoint, weights_only=False)
         gaussians.restore(model_params, opt)
 
+        # Keep EnvLight activation consistent with the final opt.env_HDR.
+        if getattr(gaussians, "env_map", None) is not None:
+            gaussians.env_map.env_HDR = bool(getattr(opt, "env_HDR", False))
+        if getattr(gaussians, "env_map_2", None) is not None:
+            gaussians.env_map_2.env_HDR = bool(getattr(opt, "env_HDR", False))
+
         # my add: resume envmap from saved .map files (otherwise EnvLight.base stays zeros -> gray)
         try:
-            ply_path = os.path.join(scene.model_path, "point_cloud", f"iteration_{int(first_iter)}", "point_cloud.ply")
+            resume_root = os.path.dirname(os.path.abspath(checkpoint))
+            ply_path = os.path.join(resume_root, "point_cloud", f"iteration_{int(first_iter)}", "point_cloud.ply")
             map_path1 = ply_path.replace(".ply", "1.map")
             map_path2 = ply_path.replace(".ply", "2.map")
             if (getattr(gaussians, "env_map", None) is not None) and os.path.exists(map_path1):
                 gaussians.env_map.load_state_dict(torch.load(map_path1, weights_only=False))
+                gaussians.env_map.env_HDR = bool(getattr(opt, "env_HDR", False))
                 gaussians.env_map.build_mips()
             if (getattr(gaussians, "env_map_2", None) is not None) and os.path.exists(map_path2):
                 gaussians.env_map_2.load_state_dict(torch.load(map_path2, weights_only=False))
+                gaussians.env_map_2.env_HDR = bool(getattr(opt, "env_HDR", False))
                 gaussians.env_map_2.build_mips()
         except Exception as e:
             print(f"[WARN] resume envmap from .map failed: {e}")
@@ -1086,6 +1095,7 @@ if __name__ == "__main__":
     parser.add_argument("--checkpoint_iterations", nargs="+", type=int, default=[10000,20000])
     parser.add_argument("--start_checkpoint", type=str, default = None)
     args = parser.parse_args(sys.argv[1:])
+    args.env_HDR_is_set = "--env_HDR" in sys.argv[1:]
     args.save_iterations.append(args.iterations)
     args.test_iterations = args.test_iterations + [i for i in range(10000, args.iterations+1, 5000)]
     args.test_iterations.append(args.volume_render_until_iter)
@@ -1112,7 +1122,11 @@ if __name__ == "__main__":
     # Start GUI server, configure and run training
     # network_gui.init(args.ip, args.port)
     torch.autograd.set_detect_anomaly(args.detect_anomaly)
-    training(lp.extract(args), op.extract(args), pp.extract(args), args.test_iterations, args.save_iterations, args.checkpoint_iterations, args.start_checkpoint, args.model_path)
+    dataset = lp.extract(args)
+    opt = op.extract(args)
+    pipe = pp.extract(args)
+    opt.env_HDR_is_set = bool(getattr(args, "env_HDR_is_set", False))
+    training(dataset, opt, pipe, args.test_iterations, args.save_iterations, args.checkpoint_iterations, args.start_checkpoint, args.model_path)
 
     # All done
     print("\nTraining complete.")

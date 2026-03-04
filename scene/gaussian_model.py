@@ -134,14 +134,20 @@ class GaussianModel:
         env_shadow_mask_state = self.env_shadow_mask.state_dict() if getattr(self, "env_shadow_mask", None) is not None else None
         ori_color_free_state = self._ori_color_free.detach() if getattr(self, "_ori_color_free", None) is not None else None
 
+        #my add: env_HDR
+        if getattr(self, "env_map", None) is not None:
+            env_hdr_flag = bool(getattr(self.env_map, "env_HDR", False))
+        else:
+            env_hdr_flag = bool(getattr(getattr(self, "training_args", None), "env_HDR", False))
+
         return (
             self.active_sh_degree,
             self._xyz,
-            self._refl_strength, 
-            self._metalness, 
-            self._roughness, 
-            self._ori_color, 
-            self._diffuse_color, 
+            self._refl_strength,
+            self._metalness,
+            self._roughness,
+            self._ori_color,
+            self._diffuse_color,
             self._features_dc,
             self._features_rest,
             self._indirect_dc,
@@ -150,8 +156,8 @@ class GaussianModel:
             self._scaling,
             self._rotation,
             self._opacity,
-            self._normal1,  
-            self._normal2,  
+            self._normal1,
+            self._normal2,
             self.max_radii2D,
             self.xyz_gradient_accum,
             self.denom,
@@ -161,6 +167,7 @@ class GaussianModel:
             env2_state,
             ori_color_free_state,
             env_shadow_mask_state,
+            env_hdr_flag,
         )
     
     def restore(self, model_args, training_args):
@@ -168,6 +175,8 @@ class GaussianModel:
         # - old checkpoints: len(model_args) == 22 (no envmap saved)
         # - new checkpoints: len(model_args) == 25 (env1/env2/ori_color_free saved)
         # - newer checkpoints: len(model_args) >= 26 (also env_shadow_mask saved)
+        # - newest checkpoints: len(model_args) >= 27 (also env_HDR flag saved)
+        env_hdr_flag = None  #my add: env_HDR
         if len(model_args) == 22:
             (self.active_sh_degree,
              self._xyz,
@@ -219,7 +228,7 @@ class GaussianModel:
              env2_state,
              ori_color_free_state) = model_args
             env_shadow_mask_state = None
-        else:
+        elif len(model_args) == 26:
             (self.active_sh_degree,
              self._xyz,
              self._refl_strength,
@@ -246,6 +255,59 @@ class GaussianModel:
              env2_state,
              ori_color_free_state,
              env_shadow_mask_state) = model_args
+        else:
+            (self.active_sh_degree,
+             self._xyz,
+             self._refl_strength,
+             self._metalness,
+             self._roughness,
+             self._ori_color,
+             self._diffuse_color,
+             self._features_dc,
+             self._features_rest,
+             self._indirect_dc,
+             self._indirect_rest,
+             self._indirect_asg,
+             self._scaling,
+             self._rotation,
+             self._opacity,
+             self._normal1,
+             self._normal2,
+             self.max_radii2D,
+             xyz_gradient_accum,
+             denom,
+             opt_dict,
+             self.spatial_lr_scale,
+             env_state,
+             env2_state,
+             ori_color_free_state,
+             env_shadow_mask_state,
+             env_hdr_flag) = model_args
+
+        #my add: env_HDR
+        if env_hdr_flag is not None:
+            ckpt_env_hdr = bool(env_hdr_flag)
+            cli_env_hdr_is_set = bool(getattr(training_args, "env_HDR_is_set", False))
+            args_env_hdr = bool(getattr(training_args, "env_HDR", False))
+            if cli_env_hdr_is_set:
+                # User explicitly set --env_HDR; do not silently override with checkpoint.
+                if args_env_hdr != ckpt_env_hdr:
+                    print(
+                        f"[WARN] checkpoint env_HDR={ckpt_env_hdr} differs from args env_HDR={args_env_hdr}; "
+                        "keeping CLI value because it was explicitly provided."
+                    )
+            else:
+                # Backward-compatible behavior: prefer checkpoint flag when user didn't specify.
+                if args_env_hdr != ckpt_env_hdr:
+                    print(f"[WARN] checkpoint env_HDR={ckpt_env_hdr} overrides args env_HDR={getattr(training_args, 'env_HDR')}")
+                setattr(training_args, "env_HDR", ckpt_env_hdr)
+
+            # Keep EnvLight activation consistent with the effective env_HDR.
+            effective_env_hdr = bool(getattr(training_args, "env_HDR", False))
+            if getattr(self, "env_map", None) is not None:
+                self.env_map.env_HDR = effective_env_hdr
+            if getattr(self, "env_map_2", None) is not None:
+                self.env_map_2.env_HDR = effective_env_hdr
 
         self._indirect_asg = nn.Parameter(torch.zeros(self._rotation.shape[0], 32, 5, device='cuda').requires_grad_(True))
         self.training_setup(training_args)
@@ -480,8 +542,10 @@ class GaussianModel:
         self._normal1 = nn.Parameter(torch.from_numpy(normals1).to(self._xyz.device).requires_grad_(True))
         self._normal2 = nn.Parameter(torch.from_numpy(normals2).to(self._xyz.device).requires_grad_(True))
 
-        self.env_map = EnvLight(path=None, device='cuda', max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True).cuda()
-        self.env_map_2 = EnvLight(path=None, device='cuda', max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True).cuda()
+        #my add: env_HDR
+        env_hdr = bool(getattr(args, 'env_HDR', False))
+        self.env_map = EnvLight(path=None, device='cuda', max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True, env_HDR=env_hdr).cuda()
+        self.env_map_2 = EnvLight(path=None, device='cuda', max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True, env_HDR=env_hdr).cuda()
 
         # Shadow mask env (single-channel cubemap, lightweight)
         shadow_res = int(getattr(args, "env_shadow_mask_res", 16))
@@ -490,6 +554,8 @@ class GaussianModel:
         self.max_radii2D = torch.zeros((self.get_xyz.shape[0]), device="cuda")
 
     def training_setup(self, training_args):
+        #my add: env_HDR
+        self.training_args = training_args
         self.percent_dense = training_args.percent_dense
         self.xyz_gradient_accum = torch.zeros((self.get_xyz.shape[0], 1), device="cuda")
         self.denom = torch.zeros((self.get_xyz.shape[0], 1), device="cuda")
@@ -537,6 +603,8 @@ class GaussianModel:
         if self.env_map is None:
             raise ValueError("env_map is not initialized")
         src = self.env_map
+        #my add: env_HDR
+        env_hdr = bool(getattr(src, "env_HDR", False))
         shadow = EnvLight(
             path=None,
             device=getattr(src, "device", "cuda"),
@@ -544,6 +612,7 @@ class GaussianModel:
             min_roughness=getattr(src, "min_roughness", 0.08),
             max_roughness=getattr(src, "max_roughness", 0.5),
             trainable=False,
+            env_HDR=env_hdr,
         ).cuda()
         with torch.no_grad():
             shadow.base.copy_(src.base.detach())
@@ -894,19 +963,23 @@ class GaussianModel:
 
         # #
         if not relight:
+            #my add: env_HDR
+            env_hdr = bool(getattr(args, 'env_HDR', False))
             map_path1 = path.replace('.ply', '1.map')
             map_path2 = path.replace('.ply', '2.map')
             if os.path.exists(map_path1)  and os.path.exists(map_path2):
                 # self.env_map = CubemapEncoder(output_dim=3, resolution=128).cuda()
-                self.env_map = EnvLight(path=None, device='cuda',  max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True).cuda()
+                self.env_map = EnvLight(path=None, device='cuda',  max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True, env_HDR=env_hdr).cuda()
                 self.env_map.load_state_dict(torch.load(map_path1))
                 self.env_map.build_mips()
-                self.env_map_2 = EnvLight(path=None, device='cuda',  max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True).cuda()
+                self.env_map_2 = EnvLight(path=None, device='cuda',  max_res=args.envmap_max_res, min_roughness=args.envmap_min_roughness, max_roughness=args.envmap_max_roughness, trainable=True, env_HDR=env_hdr).cuda()
                 self.env_map_2.load_state_dict(torch.load(map_path2))
                 self.env_map_2.build_mips()
         else:
             map_path = path.replace('.ply', '.hdr')
-            self.env_map = EnvLight(path=map_path, device='cuda', trainable=True).cuda()
+            #my add: env_HDR
+            env_hdr = bool(getattr(args, 'env_HDR', False))
+            self.env_map = EnvLight(path=map_path, device='cuda', trainable=True, env_HDR=env_hdr).cuda()
 
 
         self._xyz = nn.Parameter(torch.tensor(xyz, dtype=torch.float, device="cuda").requires_grad_(True))

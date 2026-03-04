@@ -199,7 +199,7 @@ class OptimizationParams(ParamGroup):
 
         # env_shadow_mask regularization: encourage shadow envmap -> 0
         # (disabled by default; set >0 to enable)
-        # self.lambda_env_shadow_mask0 = 0.001
+        # self.lambda_env_shadow_mask0 = 0.0005
         self.lambda_env_shadow_mask0 = 0.0005
 
         # shadow renderer samples (only used when lambda_shadow > 0)
