@@ -1,4 +1,5 @@
 import torch
+import os  #my add: read_envmap
 import imageio
 import numpy as np
 from . import renderutils as ru
@@ -72,10 +73,71 @@ class EnvLight(torch.nn.Module):
         # if image.dtype != np.float32:
         #     image = image.astype(np.float32) / 255.0  # Scale to [0,1] if not already in float
         # 从文件中加载图像
-        hdr_image = imageio.imread(path)
+        #my add: read_envmap
+        # Prefer OpenEXR for .exr to reliably read level0 (full resolution).
+        # imageio/opencv plugin can sometimes return a lower mip level, causing blur.
+        hdr_image = None
+        path_str = str(path)
+        if path_str.lower().endswith(".exr"):
+            try:
+                import OpenEXR  # type: ignore
+                import Imath  # type: ignore
+
+                f = OpenEXR.InputFile(path_str)
+                header = f.header()
+                dw = header["dataWindow"]
+                width = int(dw.max.x - dw.min.x + 1)
+                height = int(dw.max.y - dw.min.y + 1)
+
+                pt = Imath.PixelType(Imath.PixelType.FLOAT)
+                ch_names = set(header.get("channels", {}).keys())
+                candidates = [("R", "G", "B"), ("r", "g", "b")]
+                rgb = None
+                for r, g, b in candidates:
+                    if r in ch_names and g in ch_names and b in ch_names:
+                        rgb = (r, g, b)
+                        break
+                if rgb is None:
+                    raise ValueError(f"EXR missing RGB channels, found: {sorted(ch_names)}")
+
+                r = np.frombuffer(f.channel(rgb[0], pt), dtype=np.float32).reshape(height, width)
+                g = np.frombuffer(f.channel(rgb[1], pt), dtype=np.float32).reshape(height, width)
+                b = np.frombuffer(f.channel(rgb[2], pt), dtype=np.float32).reshape(height, width)
+                hdr_image = np.stack([r, g, b], axis=-1)
+            except Exception as e:
+                hdr_image = None
+                print(f"[WARN] OpenEXR read failed for {path_str}, fallback to imageio: {e}")
+
+        if hdr_image is None:
+            # OpenCV EXR codec is often built but disabled by default.
+            # Enable at runtime so imageio's opencv plugin can read .exr.
+            os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
+            hdr_image = imageio.imread(path_str)
+
+        #my add: read_envmap
+        # EXR might be loaded as float16/float64 depending on backend; convert to float32.
+        # Do NOT normalize by 255 here; we want to preserve linear HDR values (>1).
+        if isinstance(hdr_image, np.ndarray) and (hdr_image.dtype != np.float32):
+            if np.issubdtype(hdr_image.dtype, np.floating):
+                hdr_image = hdr_image.astype(np.float32, copy=False)
+            else:
+                # Unexpected for HDR EXR; keep raw numeric range.
+                hdr_image = hdr_image.astype(np.float32, copy=False)
+
+        #my add: read_envmap
+        # If EXR has alpha channel, drop it.
+        if isinstance(hdr_image, np.ndarray) and (hdr_image.ndim == 3) and (hdr_image.shape[-1] > 3):
+            hdr_image = hdr_image[..., :3]
+
+        #my add: read_envmap
+        # Some GT envmaps are mirrored vs our direction2 convention; flip latlong horizontally.
+        # Enable by setting: env.flip_latlong = True before calling load().
+        if bool(getattr(self, "flip_latlong", False)):
+            hdr_image = np.flip(hdr_image, axis=1).copy()
         
-        if hdr_image.dtype != np.float32:
-            raise ValueError("HDR image should be in float32 format.")
+        #my add: read_envmap
+        if not (isinstance(hdr_image, np.ndarray) and (hdr_image.dtype == np.float32)):
+            raise ValueError(f"HDR image should be a float32 numpy array, got: {type(hdr_image)} dtype={getattr(hdr_image, 'dtype', None)}")
 
         if self.env_HDR:
             #my add: env_HDR

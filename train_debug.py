@@ -33,6 +33,7 @@ import torch.nn.functional as F
 from utils.image_utils import visualize_depth
 from utils.graphics_utils import linear_to_srgb
 from utils.mesh_utils import GaussianExtractor, post_process_mesh
+from scene.light import EnvLight  #my add: read_envmap
 try:
     from torch.utils.tensorboard import SummaryWriter
     TENSORBOARD_FOUND = True
@@ -76,7 +77,66 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         setattr(dataset, "env_HDR_is_set", bool(getattr(opt, "env_HDR_is_set", False)))
 
     scene = Scene(dataset, gaussians)  # init all parameters(pos, scale, rot...) from pcds
+
+    #my add: read_envmap
+    def _find_single_exr_in_envmap_dir(source_path: str) -> str:
+        env_dir = os.path.join(source_path, "envmap")
+        if not os.path.isdir(env_dir):
+            raise FileNotFoundError(f"envmap folder not found: {env_dir}")
+        exrs = [
+            os.path.join(env_dir, f)
+            for f in os.listdir(env_dir)
+            if os.path.isfile(os.path.join(env_dir, f)) and f.lower().endswith(".exr")
+        ]
+        exrs.sort()
+        if len(exrs) == 0:
+            raise FileNotFoundError(f"no .exr found under: {env_dir}")
+        if len(exrs) > 1:
+            print(f"[WARN] multiple .exr found under {env_dir}, using first: {exrs[0]}")
+        return exrs[0]
+
+    #my add: read_envmap
+    def _apply_fixed_gt_envmap(tag: str = "") -> None:
+        if not bool(getattr(opt, "read_envmap", False)):
+            return
+        if not bool(getattr(opt, "env_HDR", False)):
+            raise ValueError("--read_envmap must be used together with --env_HDR (GT EXR is HDR, may exceed 1).")
+
+        exr_path = _find_single_exr_in_envmap_dir(str(getattr(dataset, "source_path", "")))
+
+        # Load into existing env maps (created by GaussianModel) to minimize code changes.
+        for key in ("env_map", "env_map_2"):
+            env = getattr(gaussians, key, None)
+            if env is None:
+                continue
+            if not isinstance(env, EnvLight):
+                continue
+            # Enable horizontal flip during EXR read.
+            setattr(env, "flip_latlong", True)
+            env.load(exr_path)
+            env.build_mips()
+            env.trainable = False
+            if hasattr(env, "base") and (env.base is not None):
+                env.base.requires_grad_(False)
+
+        # Ensure optimizer does not update env/env2 groups.
+        if getattr(gaussians, "optimizer", None) is not None:
+            for group in gaussians.optimizer.param_groups:
+                if group.get("name") in ("env", "env2"):
+                    group["lr"] = 0.0
+
+        print(f"[EnvMap][read_envmap]{'['+tag+']' if tag else ''} loaded fixed GT envmap: {exr_path} (frozen, flipped)")
+
+    #my add: read_envmap
+    if bool(getattr(opt, "read_envmap", False)):
+        _apply_fixed_gt_envmap(tag="init")
+
     gaussians.training_setup(opt)
+
+    #my add: read_envmap
+    # After optimizer creation, force env/env2 lr=0 again.
+    if bool(getattr(opt, "read_envmap", False)):
+        _apply_fixed_gt_envmap(tag="post_training_setup")
     if checkpoint:
         (model_params, first_iter) = torch.load(checkpoint, weights_only=False)
         gaussians.restore(model_params, opt)
@@ -106,6 +166,11 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
                 gaussians.env_map_2.build_mips()
         except Exception as e:
             print(f"[WARN] resume envmap from .map failed: {e}")
+
+        #my add: read_envmap
+        # Fixed GT envmap should override any checkpoint/.map env state.
+        if bool(getattr(opt, "read_envmap", False)):
+            _apply_fixed_gt_envmap(tag="post_restore")
 
     bg_color = [1, 1, 1] if dataset.white_background else [0, 0, 0]
     background = torch.tensor(bg_color, dtype=torch.float32, device="cuda")
@@ -674,8 +739,8 @@ def select_render_method(iteration, opt, initial_stage):
         if env_map_split_from_iter > 0 and iteration >= env_map_split_from_iter:
             render = render_surfel_split_envmap
         else:
-            # render = render_surfel_diffuse
-            render = render_surfel
+            render = render_surfel_diffuse
+            # render = render_surfel
 
     return render
 
@@ -1310,6 +1375,7 @@ if __name__ == "__main__":
     parser.add_argument('--read_normal', type=str, default="")  # my add: read_normal
     parser.add_argument('--randomize_shadow_phi', action='store_true', default=False)  # my add: randomize shadow ray azimuth
     parser.add_argument('--env_HDR', action='store_true', default=False)  # my add: env_HDR
+    parser.add_argument('--read_envmap', action='store_true', default=False)  #my add: read_envmap
     parser.add_argument("--test_iterations", nargs="+", type=int, default=[7000])
     parser.add_argument("--save_iterations", nargs="+", type=int, default=[10000,15000,20000,30000,40000,50000,60000])
     parser.add_argument("--quiet", action="store_true")
@@ -1355,6 +1421,7 @@ if __name__ == "__main__":
     opt.randomize_shadow_phi = args.randomize_shadow_phi  # my add
     opt.env_HDR = args.env_HDR  # my add: env_HDR
     opt.env_HDR_is_set = bool(getattr(args, "env_HDR_is_set", False))
+    opt.read_envmap = bool(getattr(args, "read_envmap", False))  #my add: read_envmap
     opt.model_path = args.model_path  # my add: expose output folder for optional debug logs
     training(dataset, opt, pipe, args.test_iterations, args.save_iterations, args.checkpoint_iterations, args.start_checkpoint, args.model_path)
 
